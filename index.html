@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-S3Y0W+nTK1c5b4OG4s7r3sbSPc37CIjBOJiNvxvfrq4='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-O7PwEI1vOSJ1Flb42p1JfoTXqcccSdxpjy35+OJY91k='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -72,7 +72,7 @@ button:hover,select:hover{border-color:var(--accent);color:var(--accent-text)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,.9fr);gap:4px}
 .dw{font-size:12px;color:var(--dim);text-align:center;padding:4px 0}
 .cd{min-height:66px;padding:6px;border:1px solid var(--line);background:var(--raised);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;letter-spacing:0;color:var(--dim);overflow:hidden}
-.cd b{font-size:12px}.cd em{font-style:normal;font-size:10px}
+.cd b{font-size:12px}.cd em{font-style:normal;font-size:10px}.cd em .ts{display:none}
 .cd.we,.cd.off{background:repeating-linear-gradient(135deg,var(--raised) 0 6px,var(--border-soft) 6px 7px)}
 .cd.off{border-color:transparent;opacity:.5}
 .cd.p{background:var(--success-soft);border-color:var(--success-line)}
@@ -175,12 +175,14 @@ dialog.rvd .rv button.wko,dialog.rvd .rvh .rvw{border-radius:999px;padding:9px 1
   body{padding-left:10px;padding-right:10px}
   .g4,.fgrid{grid-template-columns:1fr}
   #tf .fgrid.tf2{grid-template-columns:1fr 1fr}
-  .cd{min-height:50px;padding:3px}.cd em{display:none}.cd b{font-size:10px}
+  .cd{min-height:50px;padding:3px}.cd b{font-size:10px}
+  /* a phone's cell is about 33 px inside: "3 trades" needs 40, "3 tr" 16 (an empty week's "—" stays out) */
+  .cd em{font-weight:500;white-space:nowrap}.cd em .tl,.cd em:only-child{display:none}.cd em .ts{display:inline}
   .eqs{gap:14px}
   .pm-ck{grid-template-columns:1fr}
 }
 h1.brand{margin:0}
-.cd.p,.cd.n{color:var(--tx)}.cd.p.now span,.cd.n.now span{color:var(--tx);text-decoration:underline;text-underline-offset:2px}
+.cd.p,.cd.n{color:var(--tx)}.cd.p em,.cd.n em{color:color-mix(in srgb,var(--tx) 74%,transparent)}.cd.p.now span,.cd.n.now span{color:var(--tx);text-decoration:underline;text-underline-offset:2px}
 /* the trade form's costs: one line until opened ($ per point, fee, commission) */
 #tf .fgrid.tf3{grid-template-columns:1fr 1fr 1fr}
 #tf .tcost{margin:0 0 12px;border-radius:14px;background:color-mix(in srgb,var(--text-muted) 13%,transparent)}
@@ -403,7 +405,8 @@ function calendar(){
   // weeks run Monday to Sunday, so the Week column matches the Today card's trading week
   const D={};view(false).forEach(t=>{D[t.day]??={pnl:0,n:0};D[t.day].pnl+=t.pnl;D[t.day].n++});
   const {y,m}=U.month,lead=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),rows=Math.ceil((lead+dim)/7),today=tday(Date.now());
-  const cell=(p,nn)=>`<b class="${cls(p)}">${usd0(p)}</b><em>${nn} trade${nn>1?'s':''}</em>`;
+  // the day's (or week's) P&L, then how many trades made it: "3 trades", or "3 tr" in a phone's narrow cell (ui: .tl/.ts)
+  const cell=(p,nn)=>`<b class="${cls(p)}">${usd0(p)}</b><em>${nn} <span class="tl">trade${nn>1?'s':''}</span><span class="ts">tr</span></em>`;
   let h='',tot=0,nT=0,wd=0,ld=0,td=0;
   for(let r=0;r<rows;r++){
     let ws=0,wn=0;
