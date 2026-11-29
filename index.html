@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-LfloU+xjvOS5gjq6LkrczMTQ3jXtRHx8ajFv5IbgIVY='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-S3Y0W+nTK1c5b4OG4s7r3sbSPc37CIjBOJiNvxvfrq4='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -85,7 +85,7 @@ button:hover,select:hover{border-color:var(--accent);color:var(--accent-text)}
 .eqs{display:flex;gap:22px;flex-wrap:wrap}
 .eqs div{display:flex;flex-direction:column;gap:2px}
 .chart{display:block;width:100%;height:160px}
-.cap{font-size:10.5px;color:var(--dim);margin-top:6px;letter-spacing:.04em}
+.cap{font-size:11px;color:var(--dim);margin-top:6px;letter-spacing:.04em}
 .chart *{vector-effect:non-scaling-stroke}
 .chart .ln{fill:none;stroke-width:1.5}
 .hl{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:4px}.hl.hlh{display:grid;text-align:center;white-space:nowrap}
@@ -174,12 +174,23 @@ dialog.rvd .rv button.wko,dialog.rvd .rvh .rvw{border-radius:999px;padding:9px 1
 @media(max-width:560px){
   body{padding-left:10px;padding-right:10px}
   .g4,.fgrid{grid-template-columns:1fr}
+  #tf .fgrid.tf2{grid-template-columns:1fr 1fr}
   .cd{min-height:50px;padding:3px}.cd em{display:none}.cd b{font-size:10px}
   .eqs{gap:14px}
   .pm-ck{grid-template-columns:1fr}
 }
 h1.brand{margin:0}
 .cd.p,.cd.n{color:var(--tx)}.cd.p.now span,.cd.n.now span{color:var(--tx);text-decoration:underline;text-underline-offset:2px}
+/* the trade form's costs: one line until opened ($ per point, fee, commission) */
+#tf .fgrid.tf3{grid-template-columns:1fr 1fr 1fr}
+#tf .tcost{margin:0 0 12px;border-radius:14px;background:color-mix(in srgb,var(--text-muted) 13%,transparent)}
+#tf .tcost>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;cursor:pointer;list-style:none;font-size:13px;color:var(--text-secondary)}
+#tf .tcost>summary::-webkit-details-marker{display:none}
+#tf .tcost>summary b{margin-left:auto;font-size:15px;font-weight:500;color:var(--text-primary)}
+#tf .tcost>summary::after{content:'';width:7px;height:7px;border:solid var(--text-muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 2px 0 0;transition:transform .2s}
+#tf .tcost[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
+#tf .tcost>.fgrid{padding:0 12px 12px;margin:0}
+#tf .tcost[open]>summary{border-bottom:0}
 </style>
 </head>
 <body>
@@ -334,12 +345,9 @@ function stats(T){
 
 /* ---------- svg ---------- */
 const ARC='M60 10a50 50 0 1 1 0 100a50 50 0 1 1 0-100', ND='<div class="nd">No data</div>';
-// a segment can carry a cross-filter (f = 'key:value'): click it to filter, and it stays bright while the others dim
-function gauge(segs,label){
-  let off=0;
-  const arcs=segs.map(([v,c,f,t])=>{const a=`<path class="${c}${f?' pick'+(xoff(f)?' off':''):''}" d="${ARC}" pathLength="100" stroke-dasharray="${(v*100).toFixed(2)} 100" stroke-dashoffset="${(-off*100).toFixed(2)}"${f?` data-a="xf" data-v="${f}"`:''}>${t?`<title>${esc(t)}</title>`:''}</path>`;off+=v;return a}).join('');
-  return `<svg class="gauge" viewBox="0 0 120 120"><path class="s0" d="${ARC}"/>${arcs}<text x="60" y="68" text-anchor="middle"${String(label).length>6?' class="sm"':''}>${label}</text></svg>`;
-}
+// the ring: UI.gauge (ui.js); a segment can carry a cross-filter (f = 'key:value'): click it to filter, and it stays
+// bright while the others dim
+function gauge(segs,label,cap){return UI.gauge(segs,label,{off:xoff,cap})}
 // a chart is ~600 px wide: more points than that only costs time and memory. Keep each bucket's low and high, in
 // order, so peaks and drawdowns still show.
 // long ranges: average runs of k neighbours so every bar or point stays readable on a phone (the newest run ends
@@ -468,20 +476,24 @@ function render(){
   $('[data-f=stat]').value=U.stat;xfBar();
   $('[data-f=acct]').innerHTML='<option value="all">All accounts</option>'+accts.map(a=>`<option value="${esc(a)}"${a===U.acct?' selected':''}>${esc(a)}</option>`).join('');
   $('[data-f=range]').innerHTML=Object.entries(RANGES).map(([k,v])=>`<option value="${k}"${k===U.range?' selected':''}>${v}</option>`).join('')+(U.range in RANGES?'':`<option value="${U.range}" selected>${dlabel(U.range)}</option>`);
-  $('#scope').textContent=`Statistics for ${U.acct==='all'?'All Accounts':U.acct} — ${RANGES[U.range]||dlabel(U.range)}`+(s.dk.length?` · ${dlabel(s.dk[0])} → ${dlabel(s.dk.at(-1))}`:'');
+  // under the filters, only what they don't show: the dates the numbers cover ("Statistics for All Practices — All
+  // time" repeated the two filters right above it)
+  $('#scope').textContent=s.dk.length?(s.dk.length>1?`${dlabel(s.dk[0])} → ${dlabel(s.dk.at(-1))}`:dlabel(s.dk[0])):RANGES[U.range]?'Nothing in this range':dlabel(U.range);
 
   // Up next, the session Start would begin, right under Today: the same card in every app (UI.upNext)
   UI.paint($('#top'),heroToday()+UI.upNext({app:'journal'}),{now:true});
-  UI.paint($('#app'),`${S.trades.length?'':`<div class="card empty"><p class="h">No trades logged</p><p class="dim">Add a trade, import a CSV, or load a sample: a year of trades from a profitable futures trader.</p><button class="pri" data-a="add">+ Trade</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`}
+  UI.firstRun(!S.trades.length);
+  // nothing in it yet: the welcome card alone, not a page of zeros under filters (UI.firstRun)
+  UI.paint($('#app'),!S.trades.length?`<div class="card empty"><p class="h">No trades logged</p><p class="dim">Add a trade, import a CSV, or load a sample: a year of trades from a profitable futures trader.</p><button class="pri" data-a="add">+ Trade</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`:`
 <section class="g g4">
  <div class="card"><p class="h">Wins</p><div class="k">Trades</div><div class="big">${nw}</div>
-  ${gauge([[nw?sw.w/nw:0,'sg','stat:win',`Wins: ${sw.w}`],[nw?sw.be/nw:0,'sd','stat:be',`Breakeven: ${sw.be}`],[nw?sw.l/nw:0,'sr','stat:loss',`Losses: ${sw.l}`]],nw?Math.round(sw.wr)+'%':'—')}
+  ${gauge([[nw?sw.w/nw:0,'sg','stat:win',`Wins: ${sw.w}`],[nw?sw.be/nw:0,'sd','stat:be',`Breakeven: ${sw.be}`],[nw?sw.l/nw:0,'sr','stat:loss',`Losses: ${sw.l}`]],nw?Math.round(sw.wr)+'%':'—','won')}
   ${lg('bgp','Wins',sw.w,pct(sw.w,nw),'stat:win')}${lg('bgm','Breakeven',sw.be,pct(sw.be,nw),'stat:be')}${lg('bgn','Losses',sw.l,pct(sw.l,nw),'stat:loss')}</div>
  <div class="card"><p class="h">Day wins</p><div class="k">Trading days</div><div class="big">${nd}</div>
-  ${gauge([[nd?sd.dw/nd:0,'sg','dres:win',`Win days: ${sd.dw}`],[nd?bd/nd:0,'sd','dres:be',`Breakeven days: ${bd}`],[nd?sd.dl/nd:0,'sr','dres:loss',`Loss days: ${sd.dl}`]],nd?pct(sd.dw,nd):'—')}
+  ${gauge([[nd?sd.dw/nd:0,'sg','dres:win',`Win days: ${sd.dw}`],[nd?bd/nd:0,'sd','dres:be',`Breakeven days: ${bd}`],[nd?sd.dl/nd:0,'sr','dres:loss',`Loss days: ${sd.dl}`]],nd?pct(sd.dw,nd):'—','green days')}
   ${lg('bgp','Win days',sd.dw,pct(sd.dw,nd),'dres:win')}${lg('bgm','Breakeven days',bd,pct(bd,nd),'dres:be')}${lg('bgn','Loss days',sd.dl,pct(sd.dl,nd),'dres:loss')}</div>
  <div class="card"><p class="h">Profit factor</p><div class="k">Factor</div><div class="big">${pfW}</div>
-  ${gauge([[gs?sw.gp/gs:0,'sg','stat:win',`Profits: ${usd(sw.gp)}`],[gs?sw.gl/gs:0,'sr','stat:loss',`Losses: ${usd(sw.gl)}`]],pfW)}
+  ${gauge([[gs?sw.gp/gs:0,'sg','stat:win',`Profits: ${usd(sw.gp)}`],[gs?sw.gl/gs:0,'sr','stat:loss',`Losses: ${usd(sw.gl)}`]],gs?(sw.gp>=sw.gl?'+':'-')+usd0(Math.abs(sw.gp-sw.gl)):'—','net')}
   ${lg('bgp','Profits',usd(sw.gp),'','stat:win')}${lg('bgn','Losses',usd(sw.gl),'','stat:loss')}${lg('bgd','Net',`<span class="${cls(sw.tot)}">${usd(sw.tot)}</span>`)}</div>
  <div class="card"><p class="h">Avg win/loss</p><div class="k">Average</div><div class="big ${cls(sw.aw-sw.al)}">${usd(sw.aw-sw.al)}</div>
   ${ev('Win',`<span class="pos">${usd(sw.aw,1)}</span>`,0,'','stat:win')}<div class="hb"><i class="bgp" style="width:${(sw.aw/mx*100).toFixed(1)}%"></i></div>
@@ -543,20 +555,28 @@ function tradeForm(t){
   // $ per point: the standard one, else what I used last for that market. 1 is what an import puts in for a market it
   // doesn't know, so it isn't remembered: the field stays blank until I enter the real value
   const MU={};R.forEach(x=>{if(x.mult>0&&x.mult!==1)MU[root(x.contract)]=x.mult});
+  // what you type for a new trade is the entry and the exit: they come first (the cursor in Entry), in pairs that share
+  // a row even on a phone, and the costs that carry over from the last trade fold into one line that opens to edit
+  // (it opens by itself when $ per point is unknown, or when a field in it needs fixing)
   dlg.innerHTML=`<form id="tf"><h3>${t?'Edit':'New'} trade</h3>
-  <div class="fgrid">
-   <label>Account<input name="account" list="accts" required value="${esc(d.account)}"></label>
+  <div class="fgrid tf2">
+   <label>Entry<input name="entry" type="number" inputmode="decimal" step="any" required value="${d.entry}"${t?'':' autofocus'}></label>
+   <label>Exit<input name="exit" type="number" inputmode="decimal" step="any" required value="${d.exit}"></label>
    <label>Contract<input name="contract" required value="${esc(d.contract)}" placeholder="NQZ6"></label>
    <label>Side<select name="side"><option${d.side==='Long'?' selected':''}>Long</option><option${d.side==='Short'?' selected':''}>Short</option></select></label>
-   <label>Qty<input name="qty" type="number" min="1" step="1" required value="${d.qty}"></label>
-   <label>Entry<input name="entry" type="number" step="any" required value="${d.entry}"></label>
-   <label>Exit<input name="exit" type="number" step="any" required value="${d.exit}"></label>
+   <label>Qty<input name="qty" type="number" inputmode="numeric" min="1" step="1" required value="${d.qty}"></label>
+   <label>Account<input name="account" list="accts" required value="${esc(d.account)}"></label>
+  </div>
+  <div class="fgrid">
    <label>Opened<input name="open" type="datetime-local" step="1" required value="${dtl(d.open)}"></label>
    <label>Closed<input name="close" type="datetime-local" step="1" required value="${dtl(d.close)}"></label>
-   <label>$ per point<input name="mult" type="number" min="0" step="any" required value="${d.mult}"></label>
-   <label>Fee<input name="fee" type="number" min="0" step="any" value="${d.fee}"></label>
-   <label>Commission<input name="comm" type="number" min="0" step="any" value="${d.comm}"></label>
   </div>
+  <details class="tcost"><summary><span>Costs</span><b id="tcs"></b></summary>
+  <div class="fgrid tf3">
+   <label>$ per point<input name="mult" type="number" inputmode="decimal" min="0" step="any" required value="${d.mult}"></label>
+   <label>Fee<input name="fee" type="number" inputmode="decimal" min="0" step="any" value="${d.fee}"></label>
+   <label>Commission<input name="comm" type="number" inputmode="decimal" min="0" step="any" value="${d.comm}"></label>
+  </div></details>
   <label>Note<textarea name="note" rows="3">${esc(d.note||'')}</textarea></label>
   <datalist id="accts">${[...new Set(S.trades.map(x=>x.account))].map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
   <div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
@@ -567,14 +587,19 @@ function tradeForm(t){
     if(ev&&ev.target.name==='mult')touched=true;
     if(!touched)e.mult.value=SPEC[root(e.contract.value)]??MU[root(e.contract.value)]??'';
     const v=read(),ok=e.entry.value!==''&&e.exit.value!==''&&v.mult>0&&v.qty>0;
+    // the costs line: what's in it, or what it still needs (then it's open)
+    $('#tcs').textContent=v.mult>0?`${usd(v.mult)} a point · ${usd(v.fee+v.comm)} fees`:'$ per point needed';
+    if(!(v.mult>0))f.querySelector('.tcost').open=true;
     $('#pv').innerHTML=ok?`NET <b class="${cls(net(v))}">${usd(net(v),1)}</b>`:'';
   };
   f.addEventListener('input',sync);sync();
+  // a field the browser won't accept opens its folded group first, so it can be shown and fixed
+  f.addEventListener('invalid',ev=>{const g=ev.target.closest('details');if(g)g.open=true},true);
   f.addEventListener('submit',ev=>{
     ev.preventDefault();const v=read();
     // a blank (spaces only) account or contract, or $0 a point, would save a trade with no market or no P&L
     const bad=!v.account?'Account is blank':!v.contract?'Contract is blank':!(v.mult>0)?'$ per point must be above 0':!(v.close>=v.open)?'Closed must be after opened':'';
-    if(bad){$('#pv').innerHTML=`<span class="neg">${bad}</span>`;return}
+    if(bad){if(/point/.test(bad))f.querySelector('.tcost').open=true;$('#pv').innerHTML=`<span class="neg">${bad}</span>`;return}
     if(t)Object.assign(S.trades.find(x=>x.id===t.id),v);else S.trades.push({id:uid(),...v});
     save();dlg.close();setMonth(v.close);render();
   });
