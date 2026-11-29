@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-1j8B25cieLRAdbmEZ4iC+EWv42v3bjlR9z/8vZQXNOY='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-iwcE96HTBTuiy/kxwiBYE+brE5gCay1k3FgNVTWQZMk='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -476,11 +476,15 @@ function render(){
   $('[data-f=stat]').value=U.stat;xfBar();
   $('[data-f=acct]').innerHTML='<option value="all">All accounts</option>'+accts.map(a=>`<option value="${esc(a)}"${a===U.acct?' selected':''}>${esc(a)}</option>`).join('');
   $('[data-f=range]').innerHTML=Object.entries(RANGES).map(([k,v])=>`<option value="${k}"${k===U.range?' selected':''}>${v}</option>`).join('')+(U.range in RANGES?'':`<option value="${U.range}" selected>${dlabel(U.range)}</option>`);
-  $('#scope').textContent=`Statistics for ${U.acct==='all'?'All Accounts':U.acct} — ${RANGES[U.range]||dlabel(U.range)}`+(s.dk.length?` · ${dlabel(s.dk[0])} → ${dlabel(s.dk.at(-1))}`:'');
+  // under the filters, only what they don't show: the dates the numbers cover ("Statistics for All Practices — All
+  // time" repeated the two filters right above it)
+  $('#scope').textContent=s.dk.length?(s.dk.length>1?`${dlabel(s.dk[0])} → ${dlabel(s.dk.at(-1))}`:dlabel(s.dk[0])):RANGES[U.range]?'Nothing in this range':dlabel(U.range);
 
   // Up next, the session Start would begin, right under Today: the same card in every app (UI.upNext)
   UI.paint($('#top'),heroToday()+UI.upNext({app:'journal'}),{now:true});
-  UI.paint($('#app'),`${S.trades.length?'':`<div class="card empty"><p class="h">No trades logged</p><p class="dim">Add a trade, import a CSV, or load a sample: a year of trades from a profitable futures trader.</p><button class="pri" data-a="add">+ Trade</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`}
+  UI.firstRun(!S.trades.length);
+  // nothing in it yet: the welcome card alone, not a page of zeros under filters (UI.firstRun)
+  UI.paint($('#app'),!S.trades.length?`<div class="card empty"><p class="h">No trades logged</p><p class="dim">Add a trade, import a CSV, or load a sample: a year of trades from a profitable futures trader.</p><button class="pri" data-a="add">+ Trade</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`:`
 <section class="g g4">
  <div class="card"><p class="h">Wins</p><div class="k">Trades</div><div class="big">${nw}</div>
   ${gauge([[nw?sw.w/nw:0,'sg','stat:win',`Wins: ${sw.w}`],[nw?sw.be/nw:0,'sd','stat:be',`Breakeven: ${sw.be}`],[nw?sw.l/nw:0,'sr','stat:loss',`Losses: ${sw.l}`]],nw?Math.round(sw.wr)+'%':'—')}
