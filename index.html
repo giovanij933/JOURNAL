@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-iwcE96HTBTuiy/kxwiBYE+brE5gCay1k3FgNVTWQZMk='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-S3Y0W+nTK1c5b4OG4s7r3sbSPc37CIjBOJiNvxvfrq4='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -347,7 +347,7 @@ function stats(T){
 const ARC='M60 10a50 50 0 1 1 0 100a50 50 0 1 1 0-100', ND='<div class="nd">No data</div>';
 // the ring: UI.gauge (ui.js); a segment can carry a cross-filter (f = 'key:value'): click it to filter, and it stays
 // bright while the others dim
-function gauge(segs,label){return UI.gauge(segs,label,{off:xoff})}
+function gauge(segs,label,cap){return UI.gauge(segs,label,{off:xoff,cap})}
 // a chart is ~600 px wide: more points than that only costs time and memory. Keep each bucket's low and high, in
 // order, so peaks and drawdowns still show.
 // long ranges: average runs of k neighbours so every bar or point stays readable on a phone (the newest run ends
@@ -487,13 +487,13 @@ function render(){
   UI.paint($('#app'),!S.trades.length?`<div class="card empty"><p class="h">No trades logged</p><p class="dim">Add a trade, import a CSV, or load a sample: a year of trades from a profitable futures trader.</p><button class="pri" data-a="add">+ Trade</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`:`
 <section class="g g4">
  <div class="card"><p class="h">Wins</p><div class="k">Trades</div><div class="big">${nw}</div>
-  ${gauge([[nw?sw.w/nw:0,'sg','stat:win',`Wins: ${sw.w}`],[nw?sw.be/nw:0,'sd','stat:be',`Breakeven: ${sw.be}`],[nw?sw.l/nw:0,'sr','stat:loss',`Losses: ${sw.l}`]],nw?Math.round(sw.wr)+'%':'—')}
+  ${gauge([[nw?sw.w/nw:0,'sg','stat:win',`Wins: ${sw.w}`],[nw?sw.be/nw:0,'sd','stat:be',`Breakeven: ${sw.be}`],[nw?sw.l/nw:0,'sr','stat:loss',`Losses: ${sw.l}`]],nw?Math.round(sw.wr)+'%':'—','won')}
   ${lg('bgp','Wins',sw.w,pct(sw.w,nw),'stat:win')}${lg('bgm','Breakeven',sw.be,pct(sw.be,nw),'stat:be')}${lg('bgn','Losses',sw.l,pct(sw.l,nw),'stat:loss')}</div>
  <div class="card"><p class="h">Day wins</p><div class="k">Trading days</div><div class="big">${nd}</div>
-  ${gauge([[nd?sd.dw/nd:0,'sg','dres:win',`Win days: ${sd.dw}`],[nd?bd/nd:0,'sd','dres:be',`Breakeven days: ${bd}`],[nd?sd.dl/nd:0,'sr','dres:loss',`Loss days: ${sd.dl}`]],nd?pct(sd.dw,nd):'—')}
+  ${gauge([[nd?sd.dw/nd:0,'sg','dres:win',`Win days: ${sd.dw}`],[nd?bd/nd:0,'sd','dres:be',`Breakeven days: ${bd}`],[nd?sd.dl/nd:0,'sr','dres:loss',`Loss days: ${sd.dl}`]],nd?pct(sd.dw,nd):'—','green days')}
   ${lg('bgp','Win days',sd.dw,pct(sd.dw,nd),'dres:win')}${lg('bgm','Breakeven days',bd,pct(bd,nd),'dres:be')}${lg('bgn','Loss days',sd.dl,pct(sd.dl,nd),'dres:loss')}</div>
  <div class="card"><p class="h">Profit factor</p><div class="k">Factor</div><div class="big">${pfW}</div>
-  ${gauge([[gs?sw.gp/gs:0,'sg','stat:win',`Profits: ${usd(sw.gp)}`],[gs?sw.gl/gs:0,'sr','stat:loss',`Losses: ${usd(sw.gl)}`]],pfW)}
+  ${gauge([[gs?sw.gp/gs:0,'sg','stat:win',`Profits: ${usd(sw.gp)}`],[gs?sw.gl/gs:0,'sr','stat:loss',`Losses: ${usd(sw.gl)}`]],gs?(sw.gp>=sw.gl?'+':'-')+usd0(Math.abs(sw.gp-sw.gl)):'—','net')}
   ${lg('bgp','Profits',usd(sw.gp),'','stat:win')}${lg('bgn','Losses',usd(sw.gl),'','stat:loss')}${lg('bgd','Net',`<span class="${cls(sw.tot)}">${usd(sw.tot)}</span>`)}</div>
  <div class="card"><p class="h">Avg win/loss</p><div class="k">Average</div><div class="big ${cls(sw.aw-sw.al)}">${usd(sw.aw-sw.al)}</div>
   ${ev('Win',`<span class="pos">${usd(sw.aw,1)}</span>`,0,'','stat:win')}<div class="hb"><i class="bgp" style="width:${(sw.aw/mx*100).toFixed(1)}%"></i></div>
