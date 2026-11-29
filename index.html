@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-SiMob56Z/a6snedK6G2SwdWvw1W6SZd/GP7xgz66Jec='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-1j8B25cieLRAdbmEZ4iC+EWv42v3bjlR9z/8vZQXNOY='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -174,12 +174,23 @@ dialog.rvd .rv button.wko,dialog.rvd .rvh .rvw{border-radius:999px;padding:9px 1
 @media(max-width:560px){
   body{padding-left:10px;padding-right:10px}
   .g4,.fgrid{grid-template-columns:1fr}
+  #tf .fgrid.tf2{grid-template-columns:1fr 1fr}
   .cd{min-height:50px;padding:3px}.cd em{display:none}.cd b{font-size:10px}
   .eqs{gap:14px}
   .pm-ck{grid-template-columns:1fr}
 }
 h1.brand{margin:0}
 .cd.p,.cd.n{color:var(--tx)}.cd.p.now span,.cd.n.now span{color:var(--tx);text-decoration:underline;text-underline-offset:2px}
+/* the trade form's costs: one line until opened ($ per point, fee, commission) */
+#tf .fgrid.tf3{grid-template-columns:1fr 1fr 1fr}
+#tf .tcost{margin:0 0 12px;border-radius:14px;background:color-mix(in srgb,var(--text-muted) 13%,transparent)}
+#tf .tcost>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;cursor:pointer;list-style:none;font-size:13px;color:var(--text-secondary)}
+#tf .tcost>summary::-webkit-details-marker{display:none}
+#tf .tcost>summary b{margin-left:auto;font-size:15px;font-weight:500;color:var(--text-primary)}
+#tf .tcost>summary::after{content:'';width:7px;height:7px;border:solid var(--text-muted);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-3px 2px 0 0;transition:transform .2s}
+#tf .tcost[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
+#tf .tcost>.fgrid{padding:0 12px 12px;margin:0}
+#tf .tcost[open]>summary{border-bottom:0}
 </style>
 </head>
 <body>
@@ -540,20 +551,28 @@ function tradeForm(t){
   // $ per point: the standard one, else what I used last for that market. 1 is what an import puts in for a market it
   // doesn't know, so it isn't remembered: the field stays blank until I enter the real value
   const MU={};R.forEach(x=>{if(x.mult>0&&x.mult!==1)MU[root(x.contract)]=x.mult});
+  // what you type for a new trade is the entry and the exit: they come first (the cursor in Entry), in pairs that share
+  // a row even on a phone, and the costs that carry over from the last trade fold into one line that opens to edit
+  // (it opens by itself when $ per point is unknown, or when a field in it needs fixing)
   dlg.innerHTML=`<form id="tf"><h3>${t?'Edit':'New'} trade</h3>
-  <div class="fgrid">
-   <label>Account<input name="account" list="accts" required value="${esc(d.account)}"></label>
+  <div class="fgrid tf2">
+   <label>Entry<input name="entry" type="number" inputmode="decimal" step="any" required value="${d.entry}"${t?'':' autofocus'}></label>
+   <label>Exit<input name="exit" type="number" inputmode="decimal" step="any" required value="${d.exit}"></label>
    <label>Contract<input name="contract" required value="${esc(d.contract)}" placeholder="NQZ6"></label>
    <label>Side<select name="side"><option${d.side==='Long'?' selected':''}>Long</option><option${d.side==='Short'?' selected':''}>Short</option></select></label>
-   <label>Qty<input name="qty" type="number" min="1" step="1" required value="${d.qty}"></label>
-   <label>Entry<input name="entry" type="number" step="any" required value="${d.entry}"></label>
-   <label>Exit<input name="exit" type="number" step="any" required value="${d.exit}"></label>
+   <label>Qty<input name="qty" type="number" inputmode="numeric" min="1" step="1" required value="${d.qty}"></label>
+   <label>Account<input name="account" list="accts" required value="${esc(d.account)}"></label>
+  </div>
+  <div class="fgrid">
    <label>Opened<input name="open" type="datetime-local" step="1" required value="${dtl(d.open)}"></label>
    <label>Closed<input name="close" type="datetime-local" step="1" required value="${dtl(d.close)}"></label>
-   <label>$ per point<input name="mult" type="number" min="0" step="any" required value="${d.mult}"></label>
-   <label>Fee<input name="fee" type="number" min="0" step="any" value="${d.fee}"></label>
-   <label>Commission<input name="comm" type="number" min="0" step="any" value="${d.comm}"></label>
   </div>
+  <details class="tcost"><summary><span>Costs</span><b id="tcs"></b></summary>
+  <div class="fgrid tf3">
+   <label>$ per point<input name="mult" type="number" inputmode="decimal" min="0" step="any" required value="${d.mult}"></label>
+   <label>Fee<input name="fee" type="number" inputmode="decimal" min="0" step="any" value="${d.fee}"></label>
+   <label>Commission<input name="comm" type="number" inputmode="decimal" min="0" step="any" value="${d.comm}"></label>
+  </div></details>
   <label>Note<textarea name="note" rows="3">${esc(d.note||'')}</textarea></label>
   <datalist id="accts">${[...new Set(S.trades.map(x=>x.account))].map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
   <div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
@@ -564,14 +583,19 @@ function tradeForm(t){
     if(ev&&ev.target.name==='mult')touched=true;
     if(!touched)e.mult.value=SPEC[root(e.contract.value)]??MU[root(e.contract.value)]??'';
     const v=read(),ok=e.entry.value!==''&&e.exit.value!==''&&v.mult>0&&v.qty>0;
+    // the costs line: what's in it, or what it still needs (then it's open)
+    $('#tcs').textContent=v.mult>0?`${usd(v.mult)} a point · ${usd(v.fee+v.comm)} fees`:'$ per point needed';
+    if(!(v.mult>0))f.querySelector('.tcost').open=true;
     $('#pv').innerHTML=ok?`NET <b class="${cls(net(v))}">${usd(net(v),1)}</b>`:'';
   };
   f.addEventListener('input',sync);sync();
+  // a field the browser won't accept opens its folded group first, so it can be shown and fixed
+  f.addEventListener('invalid',ev=>{const g=ev.target.closest('details');if(g)g.open=true},true);
   f.addEventListener('submit',ev=>{
     ev.preventDefault();const v=read();
     // a blank (spaces only) account or contract, or $0 a point, would save a trade with no market or no P&L
     const bad=!v.account?'Account is blank':!v.contract?'Contract is blank':!(v.mult>0)?'$ per point must be above 0':!(v.close>=v.open)?'Closed must be after opened':'';
-    if(bad){$('#pv').innerHTML=`<span class="neg">${bad}</span>`;return}
+    if(bad){if(/point/.test(bad))f.querySelector('.tcost').open=true;$('#pv').innerHTML=`<span class="neg">${bad}</span>`;return}
     if(t)Object.assign(S.trades.find(x=>x.id===t.id),v);else S.trades.push({id:uid(),...v});
     save();dlg.close();setMonth(v.close);render();
   });
