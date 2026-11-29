@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-LfloU+xjvOS5gjq6LkrczMTQ3jXtRHx8ajFv5IbgIVY='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-SiMob56Z/a6snedK6G2SwdWvw1W6SZd/GP7xgz66Jec='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -85,7 +85,7 @@ button:hover,select:hover{border-color:var(--accent);color:var(--accent-text)}
 .eqs{display:flex;gap:22px;flex-wrap:wrap}
 .eqs div{display:flex;flex-direction:column;gap:2px}
 .chart{display:block;width:100%;height:160px}
-.cap{font-size:10.5px;color:var(--dim);margin-top:6px;letter-spacing:.04em}
+.cap{font-size:11px;color:var(--dim);margin-top:6px;letter-spacing:.04em}
 .chart *{vector-effect:non-scaling-stroke}
 .chart .ln{fill:none;stroke-width:1.5}
 .hl{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:4px}.hl.hlh{display:grid;text-align:center;white-space:nowrap}
@@ -334,12 +334,9 @@ function stats(T){
 
 /* ---------- svg ---------- */
 const ARC='M60 10a50 50 0 1 1 0 100a50 50 0 1 1 0-100', ND='<div class="nd">No data</div>';
-// a segment can carry a cross-filter (f = 'key:value'): click it to filter, and it stays bright while the others dim
-function gauge(segs,label){
-  let off=0;
-  const arcs=segs.map(([v,c,f,t])=>{const a=`<path class="${c}${f?' pick'+(xoff(f)?' off':''):''}" d="${ARC}" pathLength="100" stroke-dasharray="${(v*100).toFixed(2)} 100" stroke-dashoffset="${(-off*100).toFixed(2)}"${f?` data-a="xf" data-v="${f}"`:''}>${t?`<title>${esc(t)}</title>`:''}</path>`;off+=v;return a}).join('');
-  return `<svg class="gauge" viewBox="0 0 120 120"><path class="s0" d="${ARC}"/>${arcs}<text x="60" y="68" text-anchor="middle"${String(label).length>6?' class="sm"':''}>${label}</text></svg>`;
-}
+// the ring: UI.gauge (ui.js); a segment can carry a cross-filter (f = 'key:value'): click it to filter, and it stays
+// bright while the others dim
+function gauge(segs,label){return UI.gauge(segs,label,{off:xoff})}
 // a chart is ~600 px wide: more points than that only costs time and memory. Keep each bucket's low and high, in
 // order, so peaks and drawdowns still show.
 // long ranges: average runs of k neighbours so every bar or point stays readable on a phone (the newest run ends
