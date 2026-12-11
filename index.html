@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-O7PwEI1vOSJ1Flb42p1JfoTXqcccSdxpjy35+OJY91k='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-tQ4bGjmIuZYUFhY4sT/GzG8PYzkLblh6U7p/avoX3Zw='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -125,6 +125,38 @@ label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)
 label input,label select,label textarea,dialog textarea{width:100%;font-size:13px;letter-spacing:0;text-transform:none;color:var(--tx)}
 textarea{resize:vertical}
 .fa2{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:14px}
+/* a trade's pictures: in its form (each with a remove button, then Add picture), as a thumbnail in the log's row, and
+   one at a time in the picture sheet */
+.tpics{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:12px;color:var(--dim)}
+.tpl{display:flex;flex-wrap:wrap;gap:8px}
+.tpt{position:relative;width:84px;height:56px;border-radius:10px;overflow:hidden;background:var(--raised);border:1px solid var(--border-soft)}
+.tpt img{display:block;width:100%;height:100%;object-fit:cover}
+.tpt button{position:absolute;top:4px;right:4px;width:24px;height:24px;min-height:0;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,#000 62%,transparent);color:#fff;font-size:15px;line-height:24px}
+label.tpa{flex-direction:row;align-items:center;justify-content:center;height:56px;padding:0 14px;border:1px dashed var(--border);border-radius:10px;font-size:13px;color:var(--accent-text);cursor:pointer}
+.tpics small{font-size:11px}
+button.tpb{position:relative;display:inline-grid;place-items:center;width:44px;height:30px;min-height:0;padding:0;margin-right:6px;overflow:hidden;vertical-align:middle;border-radius:8px;background:var(--raised);border:1px solid var(--border-soft)}
+button.tpb img{width:100%;height:100%;object-fit:cover}
+button.tpb .tpx{width:14px;height:11px;border:1.5px solid var(--dim);border-radius:2px}
+button.tpb b{position:absolute;right:2px;bottom:2px;min-width:15px;padding:0 3px;border-radius:7px;background:color-mix(in srgb,#000 66%,transparent);color:#fff;font-size:10px;line-height:15px}
+dialog.pvd{width:min(1080px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+.pvh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 12px;font-size:15px}
+.pvh .dim{font-size:13px}
+.pvi{display:grid;place-items:center;min-height:160px;border-radius:12px;overflow:hidden;background:var(--raised)}
+.pvi img{display:block;max-width:100%;max-height:calc(100vh - 220px);object-fit:contain;cursor:zoom-in}
+/* tap the picture for it at twice the width, to scroll round; tap again to fit */
+.pvi.zoom{display:block;overflow:auto;max-height:calc(100vh - 220px)}
+.pvi.zoom img{width:200%;max-width:none;max-height:none;cursor:zoom-out}
+@media (max-width:640px){button.tpb{width:38px;height:28px;margin-right:4px}}
+/* a narrow phone: where the word wouldn't fit beside a picture (under 390 px, or under 401 px with a note's * too), the
+   side is the arrow alone, the word kept for screen readers, rather than cut to "Lo…" */
+@media (max-width:389px){table.ui-lg tr:has(.tpb) .sdw{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+@media (max-width:400px){table.ui-lg tr:has(.tpb):has(.amb) .sdw{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+.pvi p{max-width:420px;margin:0;padding:24px;text-align:center;line-height:1.5}
+/* a trade with more than one: ‹ › on the picture's sides and which one it is under it */
+.pvw{position:relative}
+.pvw .pvn{position:absolute;top:50%;width:36px;height:36px;min-height:0;padding:0;margin-top:-18px;border:0;border-radius:50%;background:color-mix(in srgb,#000 55%,transparent);color:#fff;font-size:22px;line-height:34px}
+.pvw .pvn.l{left:8px}.pvw .pvn.r{right:8px}
+.pvw .pvc{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:2px 9px;border-radius:999px;background:color-mix(in srgb,#000 55%,transparent);color:#fff;font-size:12px}
 /* daily review: a script to read top to bottom */
 dialog.rvd{width:min(680px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
 .rvh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.rvh h3{margin:0;flex:1}
@@ -282,7 +314,9 @@ const keep=(o,f)=>isO(o)?Object.fromEntries(Object.entries(o).filter(([,v])=>f(v
 // page (and run a script there, which could read every app's data). So every field is made what the app writes:
 // side Long or Short (as the CSV import reads it), ids letters, digits, - and _, numbers numbers, text text
 const sid=v=>String(v??'').replace(/[^\w-]/g,'_').slice(0,64)||uid(),fin=(v,d)=>Number.isFinite(v)?v:d;
-const fixT=t=>({...t,id:sid(t.id),side:/short|sell/i.test(String(t.side))?'Short':'Long',account:String(t.account??''),contract:String(t.contract??''),note:String(t.note??''),
+// pictures: up to PMAX ids, each letters, digits, - and _ (PIC, below)
+const PMAX=6,pid=v=>typeof v==='string'&&/^[\w-]{1,64}$/.test(v),picsOf=t=>Array.isArray(t.pics)?[...new Set(t.pics.filter(pid))].slice(0,PMAX):[];
+const fixT=t=>({...t,...(picsOf(t).length?{pics:picsOf(t)}:{pics:undefined}),id:sid(t.id),side:/short|sell/i.test(String(t.side))?'Short':'Long',account:String(t.account??''),contract:String(t.contract??''),note:String(t.note??''),
   qty:fin(t.qty,1),mult:fin(t.mult,SPEC[root(t.contract??'')]||1),fee:fin(t.fee,0),comm:fin(t.comm,0),open:fin(t.open,t.close)});
 const fixP=p=>({...p,focus:String(p.focus??''),rule:String(p.rule??''),short:String(p.short??''),why:String(p.why??''),loss:+p.loss>0?+p.loss:null,ticks:isO(p.ticks)?p.ticks:{}});
 let S=load();
@@ -298,6 +332,71 @@ function state(s){const roll=s.roll==null?18:+s.roll;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));UI.replan()}catch(e){toast('Storage write failed — take a backup')}}
 // trading day: anything at/after the roll hour belongs to the next date (Sunday 6 PM open -> Monday)
 function tday(ms){const d=new Date(ms);if(S.roll&&d.getHours()>=S.roll)d.setDate(d.getDate()+1);return ymd(d)}
+/* ---------- pictures: a trade's chart screenshots ----------
+   A picture is 100-400 KB and all the trades together a few hundred, so pictures aren't kept with the trades (which
+   localStorage, sync and TODAY read whole): each is in its own IndexedDB database on this device ('isx.journal.pics',
+   store 'p': {id, at, full, thumb}, the picture at most 1920 px on its longer side and a 240 px thumbnail, both JPEG),
+   and a trade lists its pictures' ids (t.pics). Sync carries the trades, not the pictures: a trade synced from another
+   device says its picture is on that device. Back up JSON carries them, and Restore puts them back. */
+const PIC=(()=>{
+  let dbp=null;
+  const open=()=>dbp??=new Promise((ok,no)=>{try{const r=indexedDB.open('isx.journal.pics',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'id'});
+    r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
+  const run=(mode,f)=>open().then(d=>new Promise((ok,no)=>{const t=d.transaction('p',mode),q=f(t.objectStore('p'));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)}));
+  const TH=new Map();   // id → its thumbnail's object URL, or null: not on this device
+  const drop=id=>{const u=TH.get(id);if(u)URL.revokeObjectURL(u);TH.delete(id)};
+  let want=new Set(),tm=0;
+  const load=ids=>Promise.all(ids.filter(id=>!TH.has(id)).map(id=>run('readonly',st=>st.get(id)).then(r=>{if(!TH.has(id))TH.set(id,r?.thumb?URL.createObjectURL(r.thumb):null)},()=>TH.set(id,null))));
+  return {
+    load,get:id=>run('readonly',st=>st.get(id)),all:()=>run('readonly',st=>st.getAll()),
+    put:recs=>run('readwrite',st=>{recs.forEach(r=>st.put(r))}).then(()=>recs.forEach(r=>{drop(r.id);TH.set(r.id,URL.createObjectURL(r.thumb))})),
+    del:ids=>run('readwrite',st=>{ids.forEach(id=>st.delete(id))}).then(()=>ids.forEach(drop)),
+    clear:()=>run('readwrite',st=>{st.clear()}).then(()=>[...TH.keys()].forEach(drop)),
+    // the ids kept, with when each was added (for the clean-up below)
+    keys:()=>run('readonly',st=>st.getAll()).then(R=>R.map(r=>[r.id,r.at||0])),
+    // a thumbnail's URL for the page now: '' while it loads (the page draws again once the ones it asked for have),
+    // null when it isn't on this device
+    thumb:id=>{if(TH.has(id))return TH.get(id);want.add(id);tm||=setTimeout(()=>{tm=0;const w=[...want];want=new Set();load(w).then(render)},0);return ''}
+  };
+})();
+// a picture as it's kept: a JPEG at most max px on its longer side (white under any transparency)
+const jpeg=(src,w,h,max,q)=>{const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);
+  return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('encode')),'image/jpeg',q))};
+const picRec=async(src,w,h)=>({id:uid(),at:Date.now(),full:await jpeg(src,w,h,1920,.85),thumb:await jpeg(src,w,h,240,.72)});
+// a picture from the picker, a paste or a drop (a phone's photo turns the right way up as the browser shows it)
+async function picFrom(file){const u=URL.createObjectURL(file);try{const im=new Image();im.src=u;await im.decode();return await picRec(im,im.naturalWidth,im.naturalHeight)}finally{URL.revokeObjectURL(u)}}
+// pictures no trade listed when the app opened (a deleted trade's, once its Undo has long gone) are removed a moment
+// after. Only ones added more than a day ago, so a trade still being saved, or another copy of the app with older data,
+// loses none
+function picGC(used){const old=Date.now()-864e5;
+  return PIC.keys().then(K=>{const gone=K.filter(([id,at])=>!used.has(id)&&at<old).map(([id])=>id);if(gone.length)return PIC.del(gone)}).catch(()=>{})}
+// Back up JSON: the pictures the trades list, as data: URLs. Restore takes only JPEG, PNG or WebP ones (an SVG can carry
+// a script), each under 8 MB, for pictures a restored trade lists
+const d64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>no(r.error);r.readAsDataURL(b)});
+async function picsOut(){const used=new Set(S.trades.flatMap(t=>t.pics||[])),o={};
+  for(const r of await PIC.all().catch(()=>[]))if(used.has(r.id)&&r.full&&r.thumb)o[r.id]={full:await d64(r.full),thumb:await d64(r.thumb)};return o}
+const DURL=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+const blobOf=v=>{const m=typeof v==='string'&&v.length<8e6&&DURL.exec(v);if(!m)return null;
+  try{const b=atob(m[2]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/'+m[1]})}catch(e){return null}};
+const picsIn=(o,st)=>{const used=new Set(st.trades.flatMap(t=>t.pics||[]));return isO(o)?Object.entries(o).filter(([id])=>pid(id)&&used.has(id))
+  .map(([id,v])=>({id,at:Date.now(),full:blobOf(v?.full),thumb:blobOf(v?.thumb)})).filter(r=>r.full&&r.thumb):[]};
+// the log's thumbnail of a trade's first picture, with how many it has; a picture on another device is an outline
+const picBtn=t=>{const n=t.pics.length,u=PIC.thumb(t.pics[0]);
+  return `<button type="button" class="tpb" data-a="pic" data-v="${t.id}" aria-label="${n>1?n+' pictures':'Picture'} of this trade">${u?`<img src="${u}" alt="">`:'<span class="tpx" aria-hidden="true"></span>'}${n>1?`<b>${n}</b>`:''}</button>`};
+// the picture sheet: a trade's pictures one at a time (arrows or ‹ › for the next), the trade above them
+let pvURL='';
+async function picView(id,i=0){
+  const t=S.trades.find(x=>x.id===id);if(!t?.pics?.length)return;const n=t.pics.length;i=(i%n+n)%n;
+  const r=await PIC.get(t.pics[i]).catch(()=>null);if(pvURL)URL.revokeObjectURL(pvURL);pvURL=r?.full?URL.createObjectURL(r.full):'';const p=net(t);
+  dlg.innerHTML=`<div class="pvh"><b>${esc(t.contract)}</b><span>${t.side} ${t.qty} · ${px(t.entry)} → ${px(t.exit)}</span><b class="${cls(p)}">${usd(p,1)}</b><span class="dim">${tfmt(t.close)}</span></div>
+   <div class="pvw"><div class="pvi">${pvURL?`<img src="${pvURL}" alt="Picture ${i+1} of ${n} of this ${esc(t.contract)} trade">`:'<p class="dim">This picture is on the device it was added on. Pictures stay on their device; Back up JSON there carries them.</p>'}</div>
+   ${n>1?`<button type="button" class="pvn l" data-a="picp" data-v="${t.id}:${i-1}" aria-label="Previous picture">&lsaquo;</button><button type="button" class="pvn r" data-a="picp" data-v="${t.id}:${i+1}" aria-label="Next picture">&rsaquo;</button><span class="pvc">${i+1} of ${n}</span>`:''}</div>
+   <div class="fa2"><button type="button" data-a="pedit" data-v="${t.id}">Edit trade</button><button type="button" class="pri" data-a="x">Done</button></div>`;
+  dlg.querySelector('.pvi img')?.addEventListener('click',e=>e.target.parentElement.classList.toggle('zoom'));
+  if(!dlg.classList.contains('pvd')){dlg.classList.add('pvd');dlg.addEventListener('close',()=>{dlg.classList.remove('pvd');if(pvURL)URL.revokeObjectURL(pvURL);pvURL=''},{once:true})}
+  if(!dlg.open)dlg.showModal();
+}
 function setMonth(ms){const d=pd(tday(ms));U.month={y:d.getFullYear(),m:d.getMonth()}}
 // a popover sits in the top layer: shown again, it lands above an open dialog instead of behind its backdrop (and
 // inside that dialog, so the modal doesn't make it inert and VoiceOver still reads it). Kept by reference: a dialog's
@@ -437,11 +536,11 @@ function table(T){
   U.page=Math.min(Math.max(U.page,0),pages-1);
   const body=rows.slice(U.page*PAGE,(U.page+1)*PAGE).map(t=>`<tr>
    <td>${tfmt(t.close)}</td><td class="dim">${esc(t.account)}</td><td class="lm"><b>${esc(t.contract)}</b></td>
-   <td class="ln">${t.side==='Short'?'<span class="sd-s" aria-hidden="true">&#9662;</span> Short':'<span class="sd-l" aria-hidden="true">&#9652;</span> Long'}</td><td class="r">${t.qty}</td><td class="r">${px(t.entry)}</td><td class="r">${px(t.exit)}</td>
+   <td class="ln">${t.side==='Short'?'<span class="sd-s" aria-hidden="true">&#9662;</span> <span class="sdw">Short</span>':'<span class="sd-l" aria-hidden="true">&#9652;</span> <span class="sdw">Long</span>'}</td><td class="r">${t.qty}</td><td class="r">${px(t.entry)}</td><td class="r">${px(t.exit)}</td>
    <td>${dur((t.close-t.open)/1000)}</td><td class="r">${usd(t.fee)}</td><td class="r">${usd(t.comm)}</td>
    <td class="r lk"><b class="${cls(t.pnl)}">${usd(t.pnl,1)}</b></td>
    <td class="lp">${tfmt(t.close)} · ${t.qty!==1?t.qty+' @ ':''}${px(t.entry)} → ${px(t.exit)} · ${(t.close-t.open)<6e4?dur((t.close-t.open)/1000):Math.round((t.close-t.open)/6e4)+'m'}</td>
-   <td class="r la">${t.note?`<span class="amb" title="${esc(t.note)}">*</span> `:''}<button data-a="edit" data-v="${t.id}">Edit</button> <button data-a="del" data-v="${t.id}" aria-label="Delete trade">X</button></td></tr>`).join('');
+   <td class="r la">${t.note?`<span class="amb" title="${esc(t.note)}">*</span> `:''}${t.pics?.length?picBtn(t):''}<button data-a="edit" data-v="${t.id}">Edit</button> <button data-a="del" data-v="${t.id}" aria-label="Delete trade">X</button></td></tr>`).join('');
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th>${F.th(3)}</th><th class="r">${F.th(4)}</th><th class="r">${F.th(5)}</th><th class="r">${F.th(6)}</th><th>${F.th(7)}</th><th class="r">${F.th(8)}</th><th class="r">${F.th(9)}</th><th class="r">${F.th(10)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
   <tbody>${body||'<tr><td colspan="12" class="dim">No trades in this view_</td></tr>'}</tbody></table></div>
@@ -581,6 +680,7 @@ function tradeForm(t){
    <label>Commission<input name="comm" type="number" inputmode="decimal" min="0" step="any" value="${d.comm}"></label>
   </div></details>
   <label>Note<textarea name="note" rows="3">${esc(d.note||'')}</textarea></label>
+  <div class="tpics" id="tpics"></div>
   <datalist id="accts">${[...new Set(S.trades.map(x=>x.account))].map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
   <div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
   const f=$('#tf'),e=f.elements;let touched=!!t;
@@ -596,14 +696,36 @@ function tradeForm(t){
     $('#pv').innerHTML=ok?`NET <b class="${cls(net(v))}">${usd(net(v),1)}</b>`:'';
   };
   f.addEventListener('input',sync);sync();
+  // pictures: the trade's own, then the ones added here (from the picker, a pasted screenshot or a dropped file), saved
+  // with it. A removed one goes when the trade is saved; Cancel keeps them as they were
+  let pics=[...(t?.pics||[])];const fresh=new Map();   // id → a picture added here, not saved yet (with its thumbnail's URL)
+  const drawPics=()=>{const el=$('#tpics');if(!el)return;
+    el.innerHTML=`<span>Pictures</span><div class="tpl">${pics.map((id,i)=>{const u=fresh.get(id)?.url??PIC.thumb(id);
+      return `<span class="tpt">${u?`<img src="${u}" alt="Picture ${i+1}">`:''}<button type="button" data-rm="${id}" aria-label="Remove picture ${i+1}">&times;</button></span>`}).join('')}${pics.length<PMAX?'<label class="tpa"><input type="file" accept="image/*" multiple hidden>+ Add picture</label>':''}</div>${pics.length?'':'<small>A chart screenshot of the trade. You can paste one too.</small>'}`};
+  PIC.load(pics).then(drawPics);drawPics();
+  const addPics=async files=>{
+    const F=[...files].filter(x=>/^image\//.test(x.type)).slice(0,PMAX-pics.length);
+    for(const x of F)try{const r=await picFrom(x);r.url=URL.createObjectURL(r.thumb);fresh.set(r.id,r);pics.push(r.id);drawPics()}catch(e){$('#pv').innerHTML='<span class="neg">That picture couldn\'t be read</span>'}};
+  f.addEventListener('change',ev=>{if(ev.target.type==='file'){addPics(ev.target.files);ev.target.value=''}});
+  f.addEventListener('click',ev=>{const b=ev.target.closest('[data-rm]');if(!b)return;const id=b.dataset.rm,r=fresh.get(id);if(r){URL.revokeObjectURL(r.url);fresh.delete(id)}pics=pics.filter(x=>x!==id);drawPics()});
+  f.addEventListener('paste',ev=>{const F=[...(ev.clipboardData?.files||[])].filter(x=>/^image\//.test(x.type));if(F.length){ev.preventDefault();addPics(F)}});
+  f.addEventListener('dragover',ev=>{if([...(ev.dataTransfer?.types||[])].includes('Files'))ev.preventDefault()});
+  f.addEventListener('drop',ev=>{if(ev.dataTransfer?.files?.length){ev.preventDefault();addPics(ev.dataTransfer.files)}});
+  dlg.addEventListener('close',()=>fresh.forEach(r=>URL.revokeObjectURL(r.url)),{once:true});
   // a field the browser won't accept opens its folded group first, so it can be shown and fixed
   f.addEventListener('invalid',ev=>{const g=ev.target.closest('details');if(g)g.open=true},true);
-  f.addEventListener('submit',ev=>{
+  f.addEventListener('submit',async ev=>{
     ev.preventDefault();const v=read();
     // a blank (spaces only) account or contract, or $0 a point, would save a trade with no market or no P&L
     const bad=!v.account?'Account is blank':!v.contract?'Contract is blank':!(v.mult>0)?'$ per point must be above 0':!(v.close>=v.open)?'Closed must be after opened':'';
     if(bad){if(/point/.test(bad))f.querySelector('.tcost').open=true;$('#pv').innerHTML=`<span class="neg">${bad}</span>`;return}
-    if(t)Object.assign(S.trades.find(x=>x.id===t.id),v);else S.trades.push({id:uid(),...v});
+    // the new pictures are saved first; if this device can't keep them, the trade is saved without them
+    const sb=f.querySelector('button.pri');if(sb.disabled)return;sb.disabled=true;
+    let keep=pics;const add=pics.filter(id=>fresh.has(id)).map(id=>{const {url,...r}=fresh.get(id);return r});
+    if(add.length)try{await PIC.put(add)}catch(x){keep=pics.filter(id=>!fresh.has(id));toast('The pictures couldn\'t be saved on this device')}
+    const gone=(t?.pics||[]).filter(id=>!keep.includes(id));if(gone.length)PIC.del(gone).catch(()=>{});
+    const x=t&&S.trades.find(y=>y.id===t.id);
+    if(x){Object.assign(x,v);if(keep.length)x.pics=keep;else delete x.pics}else S.trades.push({id:uid(),...v,...(keep.length?{pics:keep}:{})});
     save();dlg.close();setMonth(v.close);render();
   });
   dlg.showModal();
@@ -785,6 +907,69 @@ function sample(){
   const now=Date.now(),mine=S.trades.filter(x=>x.account===ACCT),late=Math.max(0,...mine.map(x=>x.close-now));
   if(late)mine.forEach(x=>{if(x.open>=t0){x.open-=late+5*6e4;x.close-=late+5*6e4}});
   save();boot();
+  return samplePics(ACCT);
+}
+// the sample's pictures: each trade of its last ten trading days has a chart of it, as a screenshot from the platform
+// would show it. Made after the trades, on seeds of their own, so the trades (and LEARN's figures from them) don't move
+let picGen=0;
+async function samplePics(acct){
+  const gen=++picGen,D=[...new Set(S.trades.filter(t=>t.account===acct).map(t=>tday(t.close)))].sort().slice(-10);
+  const T=S.trades.filter(t=>t.account===acct&&!t.pics?.length&&D.includes(tday(t.close))),recs=[];
+  try{for(const t of T){const c=chartPic(t);recs.push([t.id,await picRec(c,c.width,c.height)]);if(gen!==picGen)return}
+    await PIC.put(recs.map(r=>r[1]))}catch(e){return}
+  if(gen!==picGen)return;
+  const by=new Map(S.trades.map(t=>[t.id,t]));recs.forEach(([id,r])=>{const t=by.get(id);if(t)t.pics=[r.id]});save();render();
+}
+// a sample trade's chart: one-minute bars (five or fifteen for a longer trade) from a while before it opened to a little
+// after it closed, a 20-bar EMA, the entry and the exit marked, and the price path running through both
+// the palette's colours as the canvas takes them (ui.css; ARCHITECTURE.md 2c): the chart is drawn in the appearance in use
+const palette=()=>{const e=document.createElement('i');e.hidden=true;document.body.append(e);const c=v=>(e.style.color=`var(--${v})`,getComputedStyle(e).color);
+  const o={bg:c('surface'),grid:c('border-soft'),fr:c('border'),ax:c('text-muted'),tx:c('text-primary'),up:c('success'),dn:c('error'),ac:c('accent'),ma:c('info')};e.remove();return o};
+function chartPic(t){
+  const K=palette();
+  const W=1200,H=680,r=root(t.contract),tk=r==='GC'?.1:.25,s1={NQ:4.5,ES:1.8,GC:.9}[r]||tk*16;
+  let a=(Math.round(t.close/1000)^Math.round(t.entry*100))|0;
+  const rnd=()=>{a=a+0x6D2B79F5|0;let x=Math.imul(a^a>>>15,1|a);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
+  const gs=()=>Math.sqrt(-2*Math.log(1-rnd()))*Math.cos(2*Math.PI*rnd());
+  const mins=(t.close-t.open)/6e4,bar=mins<=45?1:mins<=240?5:15,ms=bar*6e4,sub=10,sd=s1*Math.sqrt(bar/sub);
+  const t0=Math.floor(t.open/ms)*ms-40*ms,t1=Math.ceil(t.close/ms)*ms+14*ms,nb=Math.round((t1-t0)/ms);
+  // the path: a walk back from the entry, a bridge from the entry to the exit, a walk on from the exit
+  const P=[],nA=Math.max(1,Math.round((t.open-t0)/ms*sub)),nB=Math.round((t.close-t.open)/ms*sub),nC=Math.max(1,Math.round((t1-t.close)/ms*sub));
+  let v=t.entry;for(let k=nA;k>=1;k--){P.push([t.open-k*(t.open-t0)/nA,0])}
+  for(let k=P.length-1;k>=0;k--){v-=gs()*sd;P[k][1]=v}
+  P.push([t.open,t.entry]);
+  if(nB>1){const w=[0];for(let k=1;k<=nB;k++)w.push(w[k-1]+gs()*sd);for(let k=1;k<nB;k++){const f=k/nB;P.push([t.open+f*(t.close-t.open),t.entry+f*(t.exit-t.entry)+w[k]-f*w[nB]])}}
+  P.push([t.close,t.exit]);v=t.exit;for(let k=1;k<=nC;k++){v+=gs()*sd;P.push([t.close+k*(t1-t.close)/nC,v])}
+  const B=[];for(const[x,p]of P){const i=Math.min(nb-1,Math.max(0,Math.floor((x-t0)/ms))),q=Math.round(p/tk)*tk,b=B[i];if(!b)B[i]={o:q,h:q,l:q,c:q};else{b.h=Math.max(b.h,q);b.l=Math.min(b.l,q);b.c=q}}
+  for(let i=0;i<nb;i++){const pv=B[i-1];if(!B[i]){const c=pv?.c??t.entry;B[i]={o:c,h:c,l:c,c}}else if(pv){B[i].o=pv.c;B[i].h=Math.max(B[i].h,pv.c);B[i].l=Math.min(B[i].l,pv.c)}}
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const L=16,R=W-104,T=56,Bt=H-40,pw=R-L,ph=Bt-T,bw=pw/nb;
+  let lo=Math.min(...B.map(b=>b.l)),hi=Math.max(...B.map(b=>b.h));const pd0=(hi-lo)*.14||tk*20;lo-=pd0;hi+=pd0;
+  const X=m=>L+(m-t0)/(t1-t0)*pw,Y=p=>T+(hi-p)/(hi-lo)*ph,F='px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  g.fillStyle=K.bg;g.fillRect(0,0,W,H);g.lineWidth=1;g.textBaseline='middle';g.font='13'+F;
+  const raw=(hi-lo)/7,mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(m=>m*mag).find(m=>m>=raw);
+  for(let p=Math.ceil(lo/step)*step;p<=hi;p+=step){const y=Math.round(Y(p))+.5;g.strokeStyle=K.grid;g.beginPath();g.moveTo(L,y);g.lineTo(R,y);g.stroke();g.fillStyle=K.ax;g.fillText(FMT.n2.format(p),R+12,y)}
+  const every=bar===1?10:bar===5?30:60;g.textAlign='center';
+  for(let i=0;i<nb;i++){const d=new Date(t0+i*ms);if((d.getHours()*60+d.getMinutes())%every)continue;const x=Math.round(L+i*bw)+.5;
+    g.strokeStyle=K.grid;g.beginPath();g.moveTo(x,T);g.lineTo(x,Bt);g.stroke();g.fillStyle=K.ax;g.fillText(`${pad(d.getHours())}:${pad(d.getMinutes())}`,x,Bt+20)}
+  g.textAlign='left';
+  let e=B[0].c;g.strokeStyle=K.ma;g.lineWidth=1.6;g.beginPath();B.forEach((b,i)=>{e+=(b.c-e)*2/21;const x=L+(i+.5)*bw;i?g.lineTo(x,Y(e)):g.moveTo(x,Y(e))});g.stroke();g.lineWidth=1;
+  B.forEach((b,i)=>{const up=b.c>=b.o,x=Math.round(L+(i+.5)*bw)+.5;g.strokeStyle=g.fillStyle=up?K.up:K.dn;
+    g.beginPath();g.moveTo(x,Y(b.h));g.lineTo(x,Y(b.l));g.stroke();const y0=Y(Math.max(b.o,b.c)),y1=Y(Math.min(b.o,b.c));g.fillRect(Math.round(x-bw*.36),Math.round(y0),Math.max(1,Math.round(bw*.72)),Math.max(1,Math.round(y1-y0)))});
+  // the trade: a dashed line from the entry to the exit in its result's colour, a marker and a tag at each end
+  const lg=t.side==='Long',pn=net(t),col=pn>=0?K.up:K.dn,ex=X(t.open),ey=Y(t.entry),xx=X(t.close),xy=Y(t.exit);
+  g.setLineDash([6,5]);g.strokeStyle=col;g.lineWidth=2;g.beginPath();g.moveTo(ex,ey);g.lineTo(xx,xy);g.stroke();g.setLineDash([]);
+  const mark=(x,y,dn,fill,ink,txt)=>{const o=dn?-1:1,ty=y+o*14;g.fillStyle=fill;g.beginPath();g.moveTo(x,y+o*5);g.lineTo(x-8,ty+o*2);g.lineTo(x+8,ty+o*2);g.closePath();g.fill();
+    g.font='600 13'+F;const w=g.measureText(txt).width+18,bx=Math.min(Math.max(L+4,x-w/2),R-w-4),by=Math.min(Math.max(T+4,ty+o*(dn?28:6)),Bt-28);
+    g.fillStyle=fill;g.beginPath();g.roundRect?g.roundRect(bx,by,w,24,6):g.rect(bx,by,w,24);g.fill();g.fillStyle=ink;g.fillText(txt,bx+9,by+12)};
+  mark(ex,ey,!lg,K.ac,'#fff',`${lg?'Buy':'Sell'} ${t.qty} @ ${FMT.n2.format(t.entry)}`);
+  mark(xx,xy,lg,col,'#000',`${lg?'Sell':'Buy'} ${t.qty} @ ${FMT.n2.format(t.exit)}  ${usd(pn,1)}`);
+  // the last price on the axis, as a platform shows it
+  const lb=B[nb-1],ly=Y(lb.c);g.fillStyle=lb.c>=lb.o?K.up:K.dn;g.fillRect(R+4,ly-11,W-R-8,22);g.fillStyle='#000';g.font='600 13'+F;g.fillText(FMT.n2.format(lb.c),R+12,ly);
+  g.fillStyle=K.tx;g.font='600 16'+F;g.fillText(t.contract,L,28);const cw=g.measureText(t.contract).width;
+  g.fillStyle=K.ax;g.font='14'+F;g.fillText(`·  ${bar} min  ·  ${FMT.dmy.format(t.close)}`,L+cw+10,28);
+  g.strokeStyle=K.fr;g.strokeRect(L+.5,T+.5,pw,ph);
+  return cv;
 }
 
 /* ---------- events ---------- */
@@ -1155,9 +1340,10 @@ const ACT={
   // the weekly review read: the week is reviewed (Up next and TODAY's plan say so), and the sheet closes
   wkdone:v=>{const was=!!S.reviews[v];if(v&&!was){S.reviews={...S.reviews,[v]:Date.now()};save();render()}dlg.close();if(v&&!was)toast('Week reviewed ✓')},rvnote:v=>{dlg.classList.remove('rvd');noteForm(v)},
   rvcopy:()=>{const t=reviewText();(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('Review copied'),()=>toast('Copy failed — select the text instead'))},
-  bak:()=>dl(`journal-backup-${ymd(new Date())}.json`,JSON.stringify(S),'application/json'),
+  // the backup carries the trades' pictures (as data: URLs) when there are any
+  bak:async()=>{const pics=await picsOut();dl(`journal-backup-${ymd(new Date())}.json`,JSON.stringify(Object.keys(pics).length?{...S,pics}:S),'application/json')},
   clear:()=>UI.confirm({title:'Delete everything?',body:'All trades, notes and plans on this device are deleted. Back up first if you might want them.',ok:'Delete all',danger:true})
-    .then(ok=>{if(ok){S=state({roll:S.roll,maxLoss:S.maxLoss});save();U.range='all';boot()}}),
+    .then(ok=>{if(ok){S=state({roll:S.roll,maxLoss:S.maxLoss});save();PIC.clear().catch(()=>{});U.range='all';boot()}}),
   prev:()=>shift(-1),next:()=>shift(1),tod:()=>{setMonth(Date.now());render()},
   day:v=>{U.range=U.range===v?'all':v;U.page=0;render()},
   rng:v=>{U.range=U.range===v?'all':v;U.page=0;render()},   // the Today card's period tiles; tap again for all time
@@ -1166,6 +1352,7 @@ const ACT={
   xclr:k=>{if(k==='stat')U.stat='all';else if(k==='range')U.range='all';else delete U.x[k];U.page=0;render()},
   xall:()=>{U.stat='all';U.x={};if(/^\d{4}-/.test(U.range))U.range='all';U.page=0;render()},
   edit:v=>tradeForm(S.trades.find(t=>t.id===v)),
+  pic:v=>picView(v),picp:v=>{const k=v.lastIndexOf(':');picView(v.slice(0,k),+v.slice(k+1))},pedit:v=>{dlg.close();tradeForm(S.trades.find(t=>t.id===v))},
   // a delete happens at once and can be taken back from the toast (the trade goes back where it was)
   del:v=>{const i=S.trades.findIndex(t=>t.id===v);if(i<0)return;const[t]=S.trades.splice(i,1);save();render();
     UI.undo(`${t.contract} trade deleted`,()=>{S.trades.splice(Math.min(i,S.trades.length),0,t);save();render()})},
@@ -1176,6 +1363,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&
 // rows that act as buttons (cross-filters) answer Enter and Space too, and keep focus after the redraw
 document.addEventListener('keydown',e=>{const b=e.target.closest('[role=button][data-a]');if(!b||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();
   const sel=`[data-a="${b.dataset.a}"][data-v="${CSS.escape(b.dataset.v||'')}"]`,i=[...document.querySelectorAll(sel)].indexOf(b);b.click();document.querySelectorAll(sel)[i]?.focus()});
+// the picture sheet: ← and → go through a trade's pictures
+document.addEventListener('keydown',e=>{if(!dlg.open||!dlg.classList.contains('pvd')||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
+  const b=dlg.querySelectorAll('[data-a=picp]')[e.key==='ArrowLeft'?0:1];if(b){e.preventDefault();b.click()}});
 document.addEventListener('change',e=>{
   const k=e.target.dataset.f;if(!k)return;
   if(k==='roll'){S.roll=+e.target.value;save()}
@@ -1190,13 +1380,16 @@ $('#file').addEventListener('change',async e=>{
   if(!/\.json$/i.test(f.name))return importCSV(txt);
   try{
     const s=JSON.parse(txt);if(!Array.isArray(s.trades)||!s.trades.map(numT).every(okT))throw 0;   // not a JOURNAL backup: keep what's here
-    if(!await UI.confirm({title:'Restore this backup?',body:`Everything here is replaced with the backup's ${s.trades.length} trades.`,ok:'Replace',danger:true}))return;
-    S=state(s);save();boot();toast('Backup restored');
+    const st=state(s),P=picsIn(s.pics,st);
+    if(!await UI.confirm({title:'Restore this backup?',body:`Everything here is replaced with the backup's ${s.trades.length} trades${P.length?` and ${P.length} picture${P.length>1?'s':''}`:''}.`,ok:'Replace',danger:true}))return;
+    // its pictures in place of the ones here (a trade whose picture the backup hasn't got says it's on another device)
+    await PIC.clear().catch(()=>{});if(P.length)await PIC.put(P).catch(()=>toast('The backup\'s pictures couldn\'t be saved on this device'));
+    S=st;save();boot();toast('Backup restored');
   }catch(x){toast('Not a valid backup file')}
 });
 
 function boot(){setMonth(S.trades.length?Math.max(...S.trades.map(t=>t.close)):Date.now());render()}
-boot();
+boot();{const used=new Set(S.trades.flatMap(t=>t.pics||[]));setTimeout(()=>picGC(used),4000)}   // the trades as they opened: one deleted in the meantime can still come back with Undo
 UI.planner('journal',[KEY],planRows);
 // another ISIONXXX app can send you straight to an action here (REWIRE's LOG buttons): #do=<action> or a message
 // 'today' (from TODAY's rings and timeline): drop any card filters and show just today, as a chip you can clear
@@ -1204,7 +1397,7 @@ function doAct(a){if(!/^\w+$/.test(a||''))return;if(a==='week')return weekForm(w
 // TODAY's Settings › Sample data (ISIONXXX ARCHITECTURE.md 2w): TODAY has asked already, so the sample loads without asking
 // again, then this app says so (TODAY redraws once every app has)
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.isx==='do')doAct(e.data.act);
-  else if(e.data.isx==='sample'){sample();e.source?.postMessage({isx:'sampled'},location.origin)}});
+  else if(e.data.isx==='sample'){sample();e.source?.postMessage({isx:'sampled'},location.origin)}});   // its pictures follow in a moment
 {const m=/do=(\w+)/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>doAct(m[1]),0)}}
 /* ---------- today at a glance (shared hero, timeline and motion from ui.js) ---------- */
 function heroToday(){
