@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-doWsSXWJQGkF0z7gkUoQu6vQlPiBJdsYPrrXbjiaDo8='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-vBAaANW89F0Sou8YyX5mdBEI0GQhxZAAtD4+xqpivIo='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -141,6 +141,20 @@ button.tpb b{position:absolute;right:2px;bottom:2px;min-width:15px;padding:0 3px
 dialog.pvd{width:min(1080px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
 .pvh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 12px;font-size:15px}
 .pvh .dim{font-size:13px}
+/* a trade's tags: its setup, and its mistakes as chips to tick (ARCHITECTURE.md 2ee) */
+fieldset.tmis{margin:0 0 12px;padding:0;border:0;min-width:0}
+fieldset.tmis legend{padding:0;margin:0 0 6px;font-size:13px;color:var(--text-secondary)}
+.tml{display:flex;flex-wrap:wrap;gap:6px}
+label.tmc{position:relative;display:inline-flex;margin:0}
+label.tmc input{position:absolute;opacity:0;width:1px;height:1px}
+label.tmc span{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border:1px solid var(--border-soft);border-radius:999px;font-size:13px;color:var(--text-secondary);cursor:pointer}
+label.tmc input:checked+span{border-color:var(--error);background:var(--error-soft);color:var(--error-text)}
+label.tmc input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+/* the dialog's fields are 48 px (ui.css); this one sits with the chips. 16 px text, so a phone doesn't zoom in on it */
+html body #dlg #tf input.tmx{flex:1 1 120px;min-width:0;height:32px;min-height:32px;padding:0 12px;border:1px dashed var(--border-soft);border-radius:999px;background:transparent;font-size:16px}
+.pvt{flex-basis:100%;font-size:13px}
+.tgh{margin:12px 0 4px;font-size:13px}
+.g2{grid-template-columns:1fr 1fr}
 .pvi{display:grid;place-items:center;min-height:160px;border-radius:12px;overflow:hidden;background:var(--raised)}
 .pvi img{display:block;max-width:100%;max-height:calc(100vh - 220px);object-fit:contain;cursor:zoom-in}
 /* tap the picture for it at twice the width, to scroll round; tap again to fit */
@@ -202,7 +216,7 @@ dialog.rvd .rv button.wko,dialog.rvd .rvh .rvw{border-radius:999px;padding:9px 1
 #toast{position:fixed;inset:auto auto 24px 50%;margin:0;overflow:visible;transform:translateX(-50%);max-width:90vw;background:var(--panel);border:1px solid var(--border-soft);color:var(--text-primary);padding:8px 14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
 
-@media(max-width:1000px){.g4{grid-template-columns:1fr 1fr}.g21,.g3{grid-template-columns:1fr}}
+@media(max-width:1000px){.g4{grid-template-columns:1fr 1fr}.g21,.g3,.g2{grid-template-columns:1fr}}
 @media(max-width:560px){
   body{padding-left:10px;padding-right:10px}
   .g4,.fgrid{grid-template-columns:1fr}
@@ -276,7 +290,8 @@ const ALIAS={
   exit:['exit','exit price','exitprice','sell price','avg exit'],
   mult:['multiplier','point value','mult'],
   fee:['fee','fees'],comm:['comm','commission','commissions'],
-  dur:['duration'],note:['note','notes','comment']
+  dur:['duration'],note:['note','notes','comment'],
+  setup:['setup','strategy','playbook'],mistakes:['mistakes','mistake']
 };
 
 const $=s=>document.querySelector(s), dlg=$('#dlg');
@@ -316,7 +331,9 @@ const keep=(o,f)=>isO(o)?Object.fromEntries(Object.entries(o).filter(([,v])=>f(v
 const sid=v=>String(v??'').replace(/[^\w-]/g,'_').slice(0,64)||uid(),fin=(v,d)=>Number.isFinite(v)?v:d;
 // pictures: up to PMAX ids, each letters, digits, - and _ (PIC, below)
 const PMAX=6,pid=v=>typeof v==='string'&&/^[\w-]{1,64}$/.test(v),picsOf=t=>Array.isArray(t.pics)?[...new Set(t.pics.filter(pid))].slice(0,PMAX):[];
-const fixT=t=>({...t,...(picsOf(t).length?{pics:picsOf(t)}:{pics:undefined}),id:sid(t.id),side:/short|sell/i.test(String(t.side))?'Short':'Long',account:String(t.account??''),contract:String(t.contract??''),note:String(t.note??''),
+// tags: a setup and up to TMAX mistakes, each text (spaces run together) of up to 40 characters, shown as text
+const TMAX=8,tg=v=>typeof v==='string'?v.replace(/\s+/g,' ').trim().slice(0,40):'',misOf=t=>Array.isArray(t.mistakes)?[...new Set(t.mistakes.map(tg).filter(Boolean))].slice(0,TMAX):[];
+const fixT=t=>({...t,...(picsOf(t).length?{pics:picsOf(t)}:{pics:undefined}),...(tg(t.setup)?{setup:tg(t.setup)}:{setup:undefined}),...(misOf(t).length?{mistakes:misOf(t)}:{mistakes:undefined}),id:sid(t.id),side:/short|sell/i.test(String(t.side))?'Short':'Long',account:String(t.account??''),contract:String(t.contract??''),note:String(t.note??''),
   qty:fin(t.qty,1),mult:fin(t.mult,SPEC[root(t.contract??'')]||1),fee:fin(t.fee,0),comm:fin(t.comm,0),open:fin(t.open,t.close)});
 const fixP=p=>({...p,focus:String(p.focus??''),rule:String(p.rule??''),short:String(p.short??''),why:String(p.why??''),loss:+p.loss>0?+p.loss:null,ticks:isO(p.ticks)?p.ticks:{}});
 let S=load();
@@ -389,7 +406,7 @@ let pvURL='';
 async function picView(id,i=0){
   const t=S.trades.find(x=>x.id===id);if(!t?.pics?.length)return;const n=t.pics.length;i=(i%n+n)%n;
   const r=await PIC.get(t.pics[i]).catch(()=>null);if(pvURL)URL.revokeObjectURL(pvURL);pvURL=r?.full?URL.createObjectURL(r.full):'';const p=net(t);
-  dlg.innerHTML=`<div class="pvh"><b>${esc(t.contract)}</b><span>${t.side} ${t.qty} · ${px(t.entry)} → ${px(t.exit)}</span><b class="${cls(p)}">${usd(p,1)}</b><span class="dim">${tfmt(t.close)}</span></div>
+  dlg.innerHTML=`<div class="pvh"><b>${esc(t.contract)}</b><span>${t.side} ${t.qty} · ${px(t.entry)} → ${px(t.exit)}</span><b class="${cls(p)}">${usd(p,1)}</b><span class="dim">${tfmt(t.close)}</span>${t.setup||t.mistakes?.length?`<span class="pvt">${esc(t.setup||'')}${t.setup&&t.mistakes?.length?' · ':''}${t.mistakes?.length?`<span class="neg">${esc(t.mistakes.join(', '))}</span>`:''}</span>`:''}</div>
    <div class="pvw"><div class="pvi">${pvURL?`<img src="${pvURL}" alt="Picture ${i+1} of ${n} of this ${esc(t.contract)} trade">`:'<p class="dim">This picture is on the device it was added on. Pictures stay on their device; Back up JSON there carries them.</p>'}</div>
    ${n>1?`<button type="button" class="pvn l" data-a="picp" data-v="${t.id}:${i-1}" aria-label="Previous picture">&lsaquo;</button><button type="button" class="pvn r" data-a="picp" data-v="${t.id}:${i+1}" aria-label="Next picture">&rsaquo;</button><span class="pvc">${i+1} of ${n}</span>`:''}</div>
    <div class="fa2"><button type="button" data-a="pedit" data-v="${t.id}">Edit trade</button><button type="button" class="pri" data-a="x">Done</button></div>`;
@@ -414,7 +431,8 @@ function view(useRange=true,skip=''){
   const x=U.x,on=k=>k!==skip&&x[k]!=null;
   let T=S.trades.map(t=>({...t,pnl:net(t),day:tday(t.close)}))
     .filter(t=>(U.acct==='all'||t.account===U.acct)&&(skip==='stat'||U.stat==='all'||res(t.pnl)===U.stat)&&(!useRange||inR(t.day))
-      &&(!on('hour')||ohr(t)===x.hour)&&(!on('wd')||owd(t)===x.wd)&&(!on('inst')||root(t.contract)===x.inst)&&(!on('side')||t.side===x.side));
+      &&(!on('hour')||ohr(t)===x.hour)&&(!on('wd')||owd(t)===x.wd)&&(!on('inst')||root(t.contract)===x.inst)&&(!on('side')||t.side===x.side)
+      &&(!on('setup')||(t.setup||'')===x.setup)&&(!on('mis')||(t.mistakes||[]).includes(x.mis)));
   // green / red / flat days: decided by the day's net over the trades the other filters leave
   if(on('dres')){const D={};T.forEach(t=>D[t.day]=(D[t.day]||0)+t.pnl);T=T.filter(t=>res(r2(D[t.day]))===x.dres)}
   return T.sort((a,b)=>a.close-b.close);
@@ -528,22 +546,22 @@ function calendar(){
 }
 
 // the log's columns, for sorting and filtering (UI.filter); the last column holds the row's buttons
-const LOGC=[{label:'Time (local)',get:t=>t.close,type:'time'},{label:'Account',get:t=>t.account},{label:'Contract',get:t=>t.contract},{label:'Side',get:t=>t.side==='Short'?'Short':'Long'},
-  {label:'Qty',get:t=>t.qty,type:'num'},{label:'Entry',get:t=>t.entry,type:'num'},{label:'Exit',get:t=>t.exit,type:'num'},{label:'Duration',get:t=>(t.close-t.open)/6e4,type:'num',unit:'min'},
+const LOGC=[{label:'Time (local)',get:t=>t.close,type:'time'},{label:'Account',get:t=>t.account},{label:'Contract',get:t=>t.contract},{label:'Side',get:t=>t.side==='Short'?'Short':'Long'},{label:'Setup',get:t=>t.setup||''},
+  {label:'Qty',get:t=>t.qty,type:'num'},{label:'Entry',get:t=>t.entry,type:'num'},{label:'Exit',get:t=>t.exit,type:'num'},{label:'Duration',get:t=>(t.close-t.open)/6e4,type:'num',unit:'min',left:1},
   {label:'Fee',get:t=>t.fee,type:'num'},{label:'Comm',get:t=>t.comm,type:'num'},{label:'P&L (net)',get:t=>t.pnl,type:'num',unit:'$'},null];
 function table(T){
   const F=UI.filter('log',LOGC,()=>{U.page=0;render()}),rows=F.apply([...T].reverse()),pages=Math.max(1,Math.ceil(rows.length/PAGE));
   U.page=Math.min(Math.max(U.page,0),pages-1);
   const body=rows.slice(U.page*PAGE,(U.page+1)*PAGE).map(t=>`<tr>
    <td>${tfmt(t.close)}</td><td class="dim">${esc(t.account)}</td><td class="lm"><b>${esc(t.contract)}</b></td>
-   <td class="ln">${t.side==='Short'?'<span class="sd-s" aria-hidden="true">&#9662;</span> <span class="sdw">Short</span>':'<span class="sd-l" aria-hidden="true">&#9652;</span> <span class="sdw">Long</span>'}</td><td class="r">${t.qty}</td><td class="r">${px(t.entry)}</td><td class="r">${px(t.exit)}</td>
+   <td class="ln">${t.side==='Short'?'<span class="sd-s" aria-hidden="true">&#9662;</span> <span class="sdw">Short</span>':'<span class="sd-l" aria-hidden="true">&#9652;</span> <span class="sdw">Long</span>'}</td><td>${esc(t.setup||'')}${t.mistakes?.length?` <span class="neg" title="${esc(t.mistakes.join(', '))}">· ${pls(t.mistakes.length,'mistake')}</span>`:''}</td><td class="r">${t.qty}</td><td class="r">${px(t.entry)}</td><td class="r">${px(t.exit)}</td>
    <td>${dur((t.close-t.open)/1000)}</td><td class="r">${usd(t.fee)}</td><td class="r">${usd(t.comm)}</td>
    <td class="r lk"><b class="${cls(t.pnl)}">${usd(t.pnl,1)}</b></td>
-   <td class="lp">${tfmt(t.close)} · ${t.qty!==1?t.qty+' @ ':''}${px(t.entry)} → ${px(t.exit)} · ${(t.close-t.open)<6e4?dur((t.close-t.open)/1000):Math.round((t.close-t.open)/6e4)+'m'}</td>
+   <td class="lp">${tfmt(t.close)} · ${t.qty!==1?t.qty+' @ ':''}${px(t.entry)} → ${px(t.exit)} · ${(t.close-t.open)<6e4?dur((t.close-t.open)/1000):Math.round((t.close-t.open)/6e4)+'m'}${t.setup?' · '+esc(t.setup):''}${t.mistakes?.length?` · <span class="neg">${pls(t.mistakes.length,'mistake')}</span>`:''}</td>
    <td class="r la">${t.note?`<span class="amb" title="${esc(t.note)}">*</span> `:''}${t.pics?.length?picBtn(t):''}<button data-a="edit" data-v="${t.id}">Edit</button> <button data-a="del" data-v="${t.id}" aria-label="Delete trade">X</button></td></tr>`).join('');
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
-  <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr><th>${F.th(0)}</th><th>${F.th(1)}</th><th>${F.th(2)}</th><th>${F.th(3)}</th><th class="r">${F.th(4)}</th><th class="r">${F.th(5)}</th><th class="r">${F.th(6)}</th><th>${F.th(7)}</th><th class="r">${F.th(8)}</th><th class="r">${F.th(9)}</th><th class="r">${F.th(10)}</th><th><span class="ui-sr">Actions</span></th></tr></thead>
-  <tbody>${body||'<tr><td colspan="12" class="dim">No trades in this view_</td></tr>'}</tbody></table></div>
+  <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr>${LOGC.map((c,i)=>c?`<th${c.type==='num'&&!c.left?' class="r"':''}>${F.th(i)}</th>`:'<th><span class="ui-sr">Actions</span></th>').join('')}</tr></thead>
+  <tbody>${body||`<tr><td colspan="${LOGC.length}" class="dim">No trades in this view_</td></tr>`}</tbody></table></div>
   <div class="calf"><div><button data-a="pp">&lt;</button> Page <b>${U.page+1}</b> of ${pages} <button data-a="pn">&gt;</button></div><span class="dim">${rows.length} record${rows.length===1?'':'s'}${F.clear()}</span></div></div>`;
 }
 
@@ -554,6 +572,25 @@ function brk(T){
   T.forEach(t=>{const d=new Date(t.open||t.close);hours[d.getHours()]+=t.pnl;wd[d.getDay()]+=t.pnl});
   return {inst:Object.entries(by(t=>root(t.contract))).sort((a,b)=>b[1].pnl-a[1].pnl),side:by(t=>t.side),hours:hours.map(r2),wd:wd.map(r2)};
 }
+// tags (ARCHITECTURE.md 2ee): what each setup made, and what each mistake cost: the net of the trades it's on. Each
+// card leaves out its own filter, like By instrument, so a picked row stays among the others
+function tagCards(){
+  const grp=(T,keys)=>{const G={};T.forEach(t=>keys(t).forEach(k=>{const g=G[k]??={n:0,w:0,pnl:0,gp:0,gl:0};g.n++;g.pnl+=t.pnl;if(t.pnl>0){g.w++;g.gp+=t.pnl}else g.gl-=t.pnl}));return G};
+  const pf=g=>g.gl?(g.gp/g.gl).toFixed(2):g.gp?'&infin;':'—',wr=g=>Math.round(g.w/g.n*100)+'%',n=g=>`<span class="dim">· ${pls(g.n,'trade')}</span>`;
+  const row=(f,v,lab,g,tail)=>`<div class="ev pick${U.x[f]===v?' on':''}" role="button" tabindex="0" aria-pressed="${U.x[f]===v}" data-a="xf" data-v="${f}:${esc(v)}"><span>${lab} ${n(g)}</span><b><span class="${cls(r2(g.pnl))}">${usd(r2(g.pnl),1)}</span> <span class="dim">· ${tail(g)}</span></b></div>`;
+  const TS=view(true,'setup'),TM=view(true,'mis'),SG=grp(TS,t=>[t.setup||'']),MG=grp(TM,t=>t.mistakes||[]);
+  const su=Object.entries(SG).sort((a,b)=>!a[0]-!b[0]||b[1].pnl-a[1].pnl),tagged=su.some(([k])=>k),best=su.find(([k,g])=>k&&g.pnl>0);
+  const mi=Object.entries(MG).sort((a,b)=>a[1].pnl-b[1].pnl),G2=grp(TM,t=>[t.mistakes?.length?'m':'c']),cm=G2.c||{n:0,w:0,pnl:0},wm=G2.m||{n:0,w:0,pnl:0};
+  return `<section class="g g2">
+ <div class="card"><p class="h">By setup</p><div class="k">Net P&amp;L · win rate · profit factor</div><div class="big">${best?esc(best[0]):'—'}</div>
+  ${tagged?su.map(([k,g])=>row('setup',k,k?esc(k):'<span class="dim">No setup</span>',g,g=>`${wr(g)} · ${pf(g)}`)).join(''):'<p class="dim tgh">No setups yet. Pick one in a trade\'s form, and what each setup makes shows here.</p>'}</div>
+ <div class="card"><p class="h">Mistakes</p><div class="k">Net P&amp;L of the trades with a mistake</div><div class="big ${cls(r2(wm.pnl))}">${wm.n?usd(r2(wm.pnl),1):'—'}</div>
+  ${mi.length?mi.map(([k,g])=>row('mis',k,esc(k),g,wr)).join('')+`
+  <div class="sec">With and without</div>
+  <div class="ev"><span>No mistake ${n(cm)}</span><b><span class="${cls(r2(cm.pnl))}">${usd(r2(cm.pnl),1)}</span> <span class="dim">· ${cm.n?wr(cm):'—'}</span></b></div>
+  <div class="ev"><span>A mistake ${n(wm)}</span><b><span class="${cls(r2(wm.pnl))}">${usd(r2(wm.pnl),1)}</span> <span class="dim">· ${wm.n?wr(wm):'—'}</span></b></div>`:'<p class="dim tgh">No mistakes tagged. Tick one in a trade\'s form, and what it costs shows here.</p>'}</div>
+</section>`;
+}
 // chart columns → their day: bars per trading day (Performance, Volume) and points per trade (Equity, Drawdown)
 const dayAt=(dk,vals,fmt)=>(i0,i1)=>{const a=dk[i0],b=dk[i1-1],one=i1-i0===1;
   return{a:one?`data-a="day" data-v="${a}"`:'',title:one?`${dlabel(a)}: ${fmt(vals[i0])} — click to show this day`:`${dlabel(a)} – ${dlabel(b)}`,off:/^\d{4}-/.test(U.range)&&one&&a!==U.range}};
@@ -563,7 +600,7 @@ const tradeAt=(T,vals,what)=>(i0,i1)=>{const t=i1>1&&T[i1-2];if(!t)return null; 
 function xfBar(){
   const DW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],R={win:'Wins',be:'Breakeven',loss:'Losses'},D={win:'Green days',be:'Flat days',loss:'Red days'};
   const c=[U.stat!=='all'&&['stat',R[U.stat]],U.x.dres&&['dres',D[U.x.dres]],U.x.hour!=null&&['hour','Entry '+new Date(2000,0,1,U.x.hour).toLocaleTimeString('en-US',{hour:'numeric'})],
-    U.x.wd!=null&&['wd',DW[U.x.wd]],U.x.inst&&['inst',esc(U.x.inst)],U.x.side&&['side',U.x.side],/^\d{4}-/.test(U.range)&&['range',dlabel(U.range)]].filter(Boolean);
+    U.x.wd!=null&&['wd',DW[U.x.wd]],U.x.inst&&['inst',esc(U.x.inst)],U.x.side&&['side',U.x.side],U.x.setup!=null&&['setup',U.x.setup?esc(U.x.setup):'No setup'],U.x.mis&&['mis',esc(U.x.mis)],/^\d{4}-/.test(U.range)&&['range',dlabel(U.range)]].filter(Boolean);
   const el=$('#xf');el.hidden=!c.length;
   el.innerHTML=c.length?`<span>Filtered</span>${c.map(([k,l])=>`<button data-a="xclr" data-v="${k}" aria-label="Remove filter: ${l}"><b>${l}</b> ×</button>`).join('')}${c.length>1?'<button class="clr" data-a="xall">Clear all</button>':''}`:'';
 }
@@ -641,11 +678,18 @@ ${(()=>{const B=brk(view(true,'hour')),BW=brk(view(true,'wd')),BI=brk(view(true,
   <div class="sec">Long vs short</div>
   ${['Long','Short'].map(k=>{const g=BS.side[k];return g?`<div class="ev pick${U.x.side===k?' on':''}" role="button" tabindex="0" aria-pressed="${U.x.side===k}" data-a="xf" data-v="side:${k}"><span>${k} <span class="dim">· ${g.n}</span></span><b><span class="${cls(g.pnl)}">${usd(g.pnl,1)}</span> <span class="dim">· ${Math.round(g.w/g.n*100)}% win</span></b></div>`:`<div class="ev"><span>${k}</span><b class="dim">—</b></div>`}).join('')}</div>
 </section>`})()}
+${tagCards()}
 ${table(T)}`);
 }
 
 /* ---------- dialogs ---------- */
 // the value seen most often, the latest one on a tie
+// tags: the setups and mistakes I've used, most used first, then the usual ones I haven't (ARCHITECTURE.md 2ee)
+const SETUPS=['Opening range breakout','Pullback','Retest','Trend continuation','Reversal'],
+  MISTAKES=['Chased the entry','Moved the stop','Took profit early','Revenge trade','Overtraded','Oversized','Against the trend'];
+const known=(f,def)=>{const c={};S.trades.forEach(t=>[].concat(f(t)||[]).forEach(v=>c[v]=(c[v]||0)+1));return [...new Set([...Object.keys(c).sort((a,b)=>c[b]-c[a]),...def])]};
+const tmc=(m,on)=>`<label class="tmc"><input type="checkbox" name="mis" value="${esc(m)}"${on?' checked':''}><span>${esc(m)}</span></label>`;
+const untag=x=>{if(!x.setup)delete x.setup;if(!x.mistakes?.length)delete x.mistakes;return x};
 const most=a=>{const c={};a.forEach(v=>c[v]=(c[v]||0)+1);return a.reduceRight((b,v)=>c[v]>(c[b]||0)?v:b,undefined)};
 function tradeForm(t){
   // a new trade starts from my usual: the market (NQ, ES…) and size I traded most in my last 20 trades, in the latest
@@ -660,6 +704,7 @@ function tradeForm(t){
   // what you type for a new trade is the entry and the exit: they come first (the cursor in Entry), in pairs that share
   // a row even on a phone, and the costs that carry over from the last trade fold into one line that opens to edit
   // (it opens by itself when $ per point is unknown, or when a field in it needs fixing)
+  const SU=known(x=>x.setup,SETUPS);
   dlg.innerHTML=`<form id="tf"><h3>${t?'Edit':'New'} trade</h3>
   <div class="fgrid tf2">
    <label>Entry<input name="entry" type="number" inputmode="decimal" step="any" required value="${d.entry}"${t?'':' autofocus'}></label>
@@ -679,13 +724,17 @@ function tradeForm(t){
    <label>Fee<input name="fee" type="number" inputmode="decimal" min="0" step="any" value="${d.fee}"></label>
    <label>Commission<input name="comm" type="number" inputmode="decimal" min="0" step="any" value="${d.comm}"></label>
   </div></details>
+  <label>Setup<input name="setup" list="setups" maxlength="40" autocomplete="off" value="${esc(d.setup||'')}" placeholder="${esc(SU[0])}"></label>
+  <fieldset class="tmis"><legend>Mistakes</legend><div class="tml">${known(x=>x.mistakes,MISTAKES).map(m=>tmc(m,(d.mistakes||[]).includes(m))).join('')}<input class="tmx" name="mx" maxlength="40" autocomplete="off" placeholder="+ Another" aria-label="Another mistake"></div></fieldset>
   <label>Note<textarea name="note" rows="3">${esc(d.note||'')}</textarea></label>
   <div class="tpics" id="tpics"></div>
+  <datalist id="setups">${SU.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
   <datalist id="accts">${[...new Set(S.trades.map(x=>x.account))].map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
   <div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
   const f=$('#tf'),e=f.elements;let touched=!!t;
   const read=()=>({account:e.account.value.trim(),contract:e.contract.value.trim().toUpperCase(),side:e.side.value,qty:+e.qty.value,entry:+e.entry.value,exit:+e.exit.value,
-    open:new Date(e.open.value).getTime(),close:new Date(e.close.value).getTime(),mult:+e.mult.value,fee:+e.fee.value||0,comm:+e.comm.value||0,note:e.note.value.trim()});
+    open:new Date(e.open.value).getTime(),close:new Date(e.close.value).getTime(),mult:+e.mult.value,fee:+e.fee.value||0,comm:+e.comm.value||0,note:e.note.value.trim(),
+    setup:tg(e.setup.value),mistakes:[...new Set([...f.querySelectorAll('[name=mis]:checked')].map(x=>tg(x.value)).concat(tg(e.mx.value)).filter(Boolean))].slice(0,TMAX)});
   const sync=ev=>{
     if(ev&&ev.target.name==='mult')touched=true;
     if(!touched)e.mult.value=SPEC[root(e.contract.value)]??MU[root(e.contract.value)]??'';
@@ -696,6 +745,9 @@ function tradeForm(t){
     $('#pv').innerHTML=ok?`NET <b class="${cls(net(v))}">${usd(net(v),1)}</b>`:'';
   };
   f.addEventListener('input',sync);sync();
+  // another mistake: Enter adds it as a ticked chip (rather than saving the trade); one still typed is saved with it
+  e.mx.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;ev.preventDefault();const v=tg(e.mx.value);if(!v)return;
+    const on=[...f.querySelectorAll('[name=mis]')].find(x=>x.value===v);if(on)on.checked=true;else e.mx.insertAdjacentHTML('beforebegin',tmc(v,true));e.mx.value=''});
   // pictures: the trade's own, then the ones added here (from the picker, a pasted screenshot or a dropped file), saved
   // with it. A removed one goes when the trade is saved; Cancel keeps them as they were
   let pics=[...(t?.pics||[])];const fresh=new Map();   // id → a picture added here, not saved yet (with its thumbnail's URL)
@@ -725,7 +777,7 @@ function tradeForm(t){
     if(add.length)try{await PIC.put(add)}catch(x){keep=pics.filter(id=>!fresh.has(id));toast('The pictures couldn\'t be saved on this device')}
     const gone=(t?.pics||[]).filter(id=>!keep.includes(id));if(gone.length)PIC.del(gone).catch(()=>{});
     const x=t&&S.trades.find(y=>y.id===t.id);
-    if(x){Object.assign(x,v);if(keep.length)x.pics=keep;else delete x.pics}else S.trades.push({id:uid(),...v,...(keep.length?{pics:keep}:{})});
+    if(x){Object.assign(x,v);if(keep.length)x.pics=keep;else delete x.pics;untag(x)}else S.trades.push(untag({id:uid(),...v,...(keep.length?{pics:keep}:{})}));
     save();dlg.close();setMonth(v.close);render();
   });
   dlg.showModal();
@@ -787,7 +839,8 @@ async function importCSV(txt){
     const m=num(g('mult')),sp=SPEC[root(contract)];
     if(!(m>0)&&!sp)unk.add(root(contract));
     const t={id:uid(),account:g('account')||acct,contract,side,qty:Math.abs(num(g('qty')))||1,entry,exit,
-      open:isFinite(op)?op:close-secs(g('dur'))*1000,close,mult:m>0?m:sp||1,fee:Math.abs(num(g('fee')))||0,comm:Math.abs(num(g('comm')))||0,note:g('note')};
+      open:isFinite(op)?op:close-secs(g('dur'))*1000,close,mult:m>0?m:sp||1,fee:Math.abs(num(g('fee')))||0,comm:Math.abs(num(g('comm')))||0,note:g('note'),
+      setup:tg(g('setup')),mistakes:[...new Set(g('mistakes').split(/[;|]/).map(tg).filter(Boolean))].slice(0,TMAX)};untag(t);
     if(had[key(t)]>0){had[key(t)]--;skip++;return}
     S.trades.push(t);add++;last=Math.max(last,close);
   });
@@ -797,8 +850,8 @@ async function importCSV(txt){
 function exportCSV(){
   const T=view();if(!T.length)return toast('Nothing to export');
   const q=v=>{v=String(v??'');return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
-  const rows=[['closed','opened','account','contract','side','qty','entry','exit','multiplier','fee','comm','pnl_net','note'],
-    ...T.map(t=>[dtl(t.close),dtl(t.open),t.account,t.contract,t.side,t.qty,t.entry,t.exit,t.mult,t.fee,t.comm,t.pnl,t.note||''])];
+  const rows=[['closed','opened','account','contract','side','qty','entry','exit','multiplier','fee','comm','pnl_net','note','setup','mistakes'],
+    ...T.map(t=>[dtl(t.close),dtl(t.open),t.account,t.contract,t.side,t.qty,t.entry,t.exit,t.mult,t.fee,t.comm,t.pnl,t.note||'',t.setup||'',(t.mistakes||[]).join('; ')])];
   dl(`journal-${ymd(new Date())}.csv`,rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv');
 }
 function sample(){
@@ -903,6 +956,18 @@ function sample(){
   for(let j=0,dir=Math.sign(1.9*gl-gp);dir&&j<W.length*40&&Math.sign(1.9*gl-gp)===dir;j++){
     const g=W[Math.floor((j*.6180339887%1)*W.length)],p=net(g.x),e=g.x.exit;
     g.x.exit=fix(e+(g.lg?dir:-dir)*g.tk,g.tk);const q=net(g.x);if(q<=0)g.x.exit=e;else gp+=q-p}
+  // tags (2ee), on a seed of their own after the trades, so the trades and LEARN's figures don't move: a setup on most
+  // trades, as its note says where it names one, Reversals the setup that loses; the mistakes the notes and the year's
+  // shape say: the spring's tilt (rule breaks, trades past the third of the day) and profits taken early from fear
+  const tr=mk(2025),wp=(a,w)=>{let u=tr()*w.reduce((x,y)=>x+y,0);return a.find((_,j)=>(u-=w[j])<0)??a.at(-1)},nth={};
+  G.forEach(g=>{const x=g.x,p=net(x),n=x.note,f=g.i/N,k=nth[g.i]=(nth[g.i]||0)+1;
+    const su=/Opening range/.test(n)?SETUPS[0]:/retest/.test(n)?SETUPS[2]:/Trailed/.test(n)?SETUPS[3]:/Fought the trend/.test(n)?SETUPS[4]
+      :tr()<.07?'':wp(SETUPS,p>0?[28,24,22,16,11]:p<0?[21,20,16,16,27]:[24,24,20,16,16]);
+    const m=[];if(su)x.setup=su;
+    if(g.k==='Lt')m.push(/Chased/.test(n)?MISTAKES[0]:/Revenge/.test(n)?MISTAKES[3]:/Moved my stop/.test(n)?MISTAKES[1]:/Fought/.test(n)?MISTAKES[6]:wp([MISTAKES[0],MISTAKES[3],MISTAKES[1],MISTAKES[6]],[3,3,3,2]));
+    if(f>=.25&&f<.42&&k>3)m.push(MISTAKES[4]);
+    if(g.k==='We'&&(/Fear/.test(n)||tr()<.55))m.push(MISTAKES[2]);
+    if(m.length)x.mistakes=m});
   // today's trades all closed before now: slide the day back to fit
   const now=Date.now(),mine=S.trades.filter(x=>x.account===ACCT),late=Math.max(0,...mine.map(x=>x.close-now));
   if(late)mine.forEach(x=>{if(x.open>=t0){x.open-=late+5*6e4;x.close-=late+5*6e4}});
