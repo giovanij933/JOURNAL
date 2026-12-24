@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-vBAaANW89F0Sou8YyX5mdBEI0GQhxZAAtD4+xqpivIo='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-4Lnl61iJGMWaoH3xddRb5vDjJVq1x+NB31KwERQ+ftU='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -155,6 +155,8 @@ html body #dlg #tf input.tmx{flex:1 1 120px;min-width:0;height:32px;min-height:3
 .pvt{flex-basis:100%;font-size:13px}
 .tgh{margin:12px 0 4px;font-size:13px}
 .g2{grid-template-columns:1fr 1fr}
+.ev2{padding:7px 0}.ev2>:is(span,b){display:flex;flex-direction:column;min-width:0;gap:1px}.ev2>b{align-items:flex-end;flex:none;white-space:nowrap}
+.ev2 .tl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev2 .dim{font-size:12px;font-weight:400}
 .pvi{display:grid;place-items:center;min-height:160px;border-radius:12px;overflow:hidden;background:var(--raised)}
 .pvi img{display:block;max-width:100%;max-height:calc(100vh - 220px);object-fit:contain;cursor:zoom-in}
 /* tap the picture for it at twice the width, to scroll round; tap again to fit */
@@ -558,11 +560,11 @@ function table(T){
    <td>${dur((t.close-t.open)/1000)}</td><td class="r">${usd(t.fee)}</td><td class="r">${usd(t.comm)}</td>
    <td class="r lk"><b class="${cls(t.pnl)}">${usd(t.pnl,1)}</b></td>
    <td class="lp">${tfmt(t.close)} · ${t.qty!==1?t.qty+' @ ':''}${px(t.entry)} → ${px(t.exit)} · ${(t.close-t.open)<6e4?dur((t.close-t.open)/1000):Math.round((t.close-t.open)/6e4)+'m'}${t.setup?' · '+esc(t.setup):''}${t.mistakes?.length?` · <span class="neg">${pls(t.mistakes.length,'mistake')}</span>`:''}</td>
-   <td class="r la">${t.note?`<span class="amb" title="${esc(t.note)}">*</span> `:''}${t.pics?.length?picBtn(t):''}<button data-a="edit" data-v="${t.id}">Edit</button> <button data-a="del" data-v="${t.id}" aria-label="Delete trade">X</button></td></tr>`).join('');
+   <td class="r la">${t.note?`<span class="amb" title="${esc(t.note)}">*</span> `:''}${t.pics?.length?picBtn(t):''}<button class="ui-open" data-a="edit" data-v="${t.id}" aria-label="Edit the ${esc(t.contract)} trade, ${tfmt(t.close)}"></button></td></tr>`).join('');
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr>${LOGC.map((c,i)=>c?`<th${c.type==='num'&&!c.left?' class="r"':''}>${F.th(i)}</th>`:'<th><span class="ui-sr">Actions</span></th>').join('')}</tr></thead>
   <tbody>${body||`<tr><td colspan="${LOGC.length}" class="dim">No trades in this view_</td></tr>`}</tbody></table></div>
-  <div class="calf"><div><button data-a="pp">&lt;</button> Page <b>${U.page+1}</b> of ${pages} <button data-a="pn">&gt;</button></div><span class="dim">${rows.length} record${rows.length===1?'':'s'}${F.clear()}</span></div></div>`;
+  <div class="calf"><div><button data-a="pp" aria-label="Previous page">&lt;</button> Page <b>${U.page+1}</b> of ${pages} <button data-a="pn" aria-label="Next page">&gt;</button></div><span class="dim">${rows.length} record${rows.length===1?'':'s'}${F.clear()}</span></div></div>`;
 }
 
 /* ---------- breakdowns (what TradeZella / Edgewonk / Tradervue lead with) ---------- */
@@ -577,18 +579,19 @@ function brk(T){
 function tagCards(){
   const grp=(T,keys)=>{const G={};T.forEach(t=>keys(t).forEach(k=>{const g=G[k]??={n:0,w:0,pnl:0,gp:0,gl:0};g.n++;g.pnl+=t.pnl;if(t.pnl>0){g.w++;g.gp+=t.pnl}else g.gl-=t.pnl}));return G};
   const pf=g=>g.gl?(g.gp/g.gl).toFixed(2):g.gp?'&infin;':'—',wr=g=>Math.round(g.w/g.n*100)+'%',n=g=>`<span class="dim">· ${pls(g.n,'trade')}</span>`;
-  const row=(f,v,lab,g,tail)=>`<div class="ev pick${U.x[f]===v?' on':''}" role="button" tabindex="0" aria-pressed="${U.x[f]===v}" data-a="xf" data-v="${f}:${esc(v)}"><span>${lab} ${n(g)}</span><b><span class="${cls(r2(g.pnl))}">${usd(r2(g.pnl),1)}</span> <span class="dim">· ${tail(g)}</span></b></div>`;
+  // two lines a row, as a stock list: the tag over its count, the net over the rates, so nothing wraps on a phone
+  const row=(f,v,lab,g,tail)=>`<div class="ev ev2 pick${U.x[f]===v?' on':''}" role="button" tabindex="0" aria-pressed="${U.x[f]===v}" data-a="xf" data-v="${f}:${esc(v)}"><span><span class="tl">${lab}</span> <span class="dim">${pls(g.n,'trade')}</span></span><b><span class="${cls(r2(g.pnl))}">${usd(r2(g.pnl),1)}</span> <span class="dim">${tail(g)}</span></b></div>`;
   const TS=view(true,'setup'),TM=view(true,'mis'),SG=grp(TS,t=>[t.setup||'']),MG=grp(TM,t=>t.mistakes||[]);
   const su=Object.entries(SG).sort((a,b)=>!a[0]-!b[0]||b[1].pnl-a[1].pnl),tagged=su.some(([k])=>k),best=su.find(([k,g])=>k&&g.pnl>0);
   const mi=Object.entries(MG).sort((a,b)=>a[1].pnl-b[1].pnl),G2=grp(TM,t=>[t.mistakes?.length?'m':'c']),cm=G2.c||{n:0,w:0,pnl:0},wm=G2.m||{n:0,w:0,pnl:0};
   return `<section class="g g2">
  <div class="card"><p class="h">By setup</p><div class="k">Net P&amp;L · win rate · profit factor</div><div class="big">${best?esc(best[0]):'—'}</div>
-  ${tagged?su.map(([k,g])=>row('setup',k,k?esc(k):'<span class="dim">No setup</span>',g,g=>`${wr(g)} · ${pf(g)}`)).join(''):'<p class="dim tgh">No setups yet. Pick one in a trade\'s form, and what each setup makes shows here.</p>'}</div>
+  ${tagged?su.map(([k,g])=>row('setup',k,k?esc(k):'No setup',g,g=>`${wr(g)} won · PF ${pf(g)}`)).join(''):'<p class="dim tgh">No setups yet. Pick one in a trade\'s form, and what each setup makes shows here.</p>'}</div>
  <div class="card"><p class="h">Mistakes</p><div class="k">Net P&amp;L of the trades with a mistake</div><div class="big ${cls(r2(wm.pnl))}">${wm.n?usd(r2(wm.pnl),1):'—'}</div>
-  ${mi.length?mi.map(([k,g])=>row('mis',k,esc(k),g,wr)).join('')+`
+  ${mi.length?mi.map(([k,g])=>row('mis',k,esc(k),g,g=>wr(g)+' won')).join('')+`
   <div class="sec">With and without</div>
-  <div class="ev"><span>No mistake ${n(cm)}</span><b><span class="${cls(r2(cm.pnl))}">${usd(r2(cm.pnl),1)}</span> <span class="dim">· ${cm.n?wr(cm):'—'}</span></b></div>
-  <div class="ev"><span>A mistake ${n(wm)}</span><b><span class="${cls(r2(wm.pnl))}">${usd(r2(wm.pnl),1)}</span> <span class="dim">· ${wm.n?wr(wm):'—'}</span></b></div>`:'<p class="dim tgh">No mistakes tagged. Tick one in a trade\'s form, and what it costs shows here.</p>'}</div>
+  <div class="ev ev2"><span><span class="tl">No mistake</span> <span class="dim">${pls(cm.n,'trade')}</span></span><b><span class="${cls(r2(cm.pnl))}">${usd(r2(cm.pnl),1)}</span> <span class="dim">${cm.n?wr(cm)+' won':'—'}</span></b></div>
+  <div class="ev ev2"><span><span class="tl">A mistake</span> <span class="dim">${pls(wm.n,'trade')}</span></span><b><span class="${cls(r2(wm.pnl))}">${usd(r2(wm.pnl),1)}</span> <span class="dim">${wm.n?wr(wm)+' won':'—'}</span></b></div>`:'<p class="dim tgh">No mistakes tagged. Tick one in a trade\'s form, and what it costs shows here.</p>'}</div>
 </section>`;
 }
 // chart columns → their day: bars per trading day (Performance, Volume) and points per trade (Equity, Drawdown)
@@ -730,7 +733,7 @@ function tradeForm(t){
   <div class="tpics" id="tpics"></div>
   <datalist id="setups">${SU.map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
   <datalist id="accts">${[...new Set(S.trades.map(x=>x.account))].map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
-  <div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
+  ${t?`<button type="button" class="ui-del" data-a="fdel" data-v="${esc(t.id)}">Delete trade</button>`:''}<div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
   const f=$('#tf'),e=f.elements;let touched=!!t;
   const read=()=>({account:e.account.value.trim(),contract:e.contract.value.trim().toUpperCase(),side:e.side.value,qty:+e.qty.value,entry:+e.entry.value,exit:+e.exit.value,
     open:new Date(e.open.value).getTime(),close:new Date(e.close.value).getTime(),mult:+e.mult.value,fee:+e.fee.value||0,comm:+e.comm.value||0,note:e.note.value.trim(),
@@ -1419,6 +1422,7 @@ const ACT={
   edit:v=>tradeForm(S.trades.find(t=>t.id===v)),
   pic:v=>picView(v),picp:v=>{const k=v.lastIndexOf(':');picView(v.slice(0,k),+v.slice(k+1))},pedit:v=>{dlg.close();tradeForm(S.trades.find(t=>t.id===v))},
   // a delete happens at once and can be taken back from the toast (the trade goes back where it was)
+  fdel:v=>{dlg.close();ACT.del(v)},
   del:v=>{const i=S.trades.findIndex(t=>t.id===v);if(i<0)return;const[t]=S.trades.splice(i,1);save();render();
     UI.undo(`${t.contract} trade deleted`,()=>{S.trades.splice(Math.min(i,S.trades.length),0,t);save();render()})},
   pp:()=>{U.page--;render()},pn:()=>{U.page++;render()}
