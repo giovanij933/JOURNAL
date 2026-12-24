@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-kupJ2Y9NxsGxj5pHI11NXX6ngJwnpdZ9Y9kyy6CRwjk='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-dbnJEobV1j0U3kMKW4P51pfXEWoAs017nOrouN2xDIU='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -598,8 +598,10 @@ function tagCards(){
 </section>`;
 }
 // chart columns → their day: bars per trading day (Performance, Volume) and points per trade (Equity, Drawdown)
-const dayAt=(dk,vals,fmt)=>(i0,i1)=>{const a=dk[i0],b=dk[i1-1],one=i1-i0===1;
-  return{a:one?`data-a="day" data-v="${a}"`:'',title:one?`${dlabel(a)}: ${fmt(vals[i0])} — click to show this day`:`${dlabel(a)} – ${dlabel(b)}`,off:/^\d{4}-/.test(U.range)&&one&&a!==U.range}};
+// a column that stands for several days (a long range) says the average it draws, as its caption does ("Each bar averages 4 days")
+const avgOf=(v,i0,i1)=>{const s=v.slice(i0,i1);return s.reduce((a,x)=>a+(+x||0),0)/(s.length||1)};
+const dayAt=(dk,vals,fmt,span=(i0,i1)=>`avg ${fmt(avgOf(vals,i0,i1))}`)=>(i0,i1)=>{const a=dk[i0],b=dk[i1-1],one=i1-i0===1;
+  return{a:one?`data-a="day" data-v="${a}"`:'',title:one?`${dlabel(a)}: ${fmt(vals[i0])} — click to show this day`:`${dlabel(a)} – ${dlabel(b)}: ${span(i0,i1)}`,off:/^\d{4}-/.test(U.range)&&one&&a!==U.range}};
 const tradeAt=(T,vals,what)=>(i0,i1)=>{const t=i1>1&&T[i1-2];if(!t)return null;   // point 0 is the start, before any trade
   return{a:`data-a="day" data-v="${t.day}"`,title:`${dlabel(t.day)}${i1-i0>1?'':` · ${t.side} ${t.contract} ${usd(t.pnl,1)}`} · ${what} ${usd(vals[i1-1],1)} — click to show this day`}};
 // the active filters, as chips under the bar: click one to drop it
@@ -665,7 +667,7 @@ function render(){
 </section>
 <section class="g g3">
  <div class="card"><p class="h">Score</p><div class="k">Composite 0–100</div><div class="big amb">${n?s.score:'—'}</div>${radar(s.axes,[`Payoff (avg win ÷ avg loss): ${s.al?(s.aw/s.al).toFixed(2):'—'} · ${Math.round(s.axes[0])}/100`,`Win rate: ${n?s.wr.toFixed(1)+'%':'—'} · ${Math.round(s.axes[1])}/100`,`Profit factor: ${pfT} · ${Math.round(s.axes[2])}/100`])}</div>
- <div class="card"><p class="h">Volume</p><div class="k">Trades / day</div><div class="big">${n}</div>${bars(s.vol,0,dayAt(s.dk,s.vol,v=>`${Math.round(v)} trade${Math.round(v)===1?'':'s'}`))}</div>
+ <div class="card"><p class="h">Volume</p><div class="k">Trades / day</div><div class="big">${n}</div>${bars(s.vol,0,dayAt(s.dk,s.vol,v=>{const r=Math.round(v*10)/10;return `${r} trade${r===1?'':'s'}`}))}</div>
  <div class="card"><p class="h">Drawdown</p><div class="k">Max drawdown</div><div class="big ${cls(-s.mdd)}">${usd(-s.mdd)}</div>${line(s.under,'cr',tradeAt(T,s.under,'Drawdown'))}</div>
 </section>
 ${(()=>{const B=brk(view(true,'hour')),BW=brk(view(true,'wd')),BI=brk(view(true,'inst')),BS=brk(view(true,'side')),best=a=>{const i=a.indexOf(Math.max(...a));return Math.max(...a)>0?i:null},worst=a=>{const i=a.indexOf(Math.min(...a));return Math.min(...a)<0?i:null};
