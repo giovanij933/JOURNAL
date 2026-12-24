@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-4Lnl61iJGMWaoH3xddRb5vDjJVq1x+NB31KwERQ+ftU='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-LVB+FGuc8PfOBtBFi99W6uFDah0vZD/vkgHLIOkWvzo='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -552,19 +552,22 @@ const LOGC=[{label:'Time (local)',get:t=>t.close,type:'time'},{label:'Account',g
   {label:'Qty',get:t=>t.qty,type:'num'},{label:'Entry',get:t=>t.entry,type:'num'},{label:'Exit',get:t=>t.exit,type:'num'},{label:'Duration',get:t=>(t.close-t.open)/6e4,type:'num',unit:'min',left:1},
   {label:'Fee',get:t=>t.fee,type:'num'},{label:'Comm',get:t=>t.comm,type:'num'},{label:'P&L (net)',get:t=>t.pnl,type:'num',unit:'$'},null];
 function table(T){
-  const F=UI.filter('log',LOGC,()=>{U.page=0;render()}),rows=F.apply([...T].reverse()),pages=Math.max(1,Math.ceil(rows.length/PAGE));
-  U.page=Math.min(Math.max(U.page,0),pages-1);
-  const body=rows.slice(U.page*PAGE,(U.page+1)*PAGE).map(t=>`<tr>
-   <td>${tfmt(t.close)}</td><td class="dim">${esc(t.account)}</td><td class="lm"><b>${esc(t.contract)}</b></td>
+  const F=UI.filter('log',LOGC,()=>{U.page=0;render()}),rows=F.apply([...T].reverse());
+  U.page=Math.max(U.page,0);
+  // newest first, a header for each day with its net P&L, and "Show 20 more" (UI.filter(…).list)
+  const L=F.list(rows,{at:t=>t.close,cols:LOGC.length,shown:(U.page+1)*PAGE,step:PAGE,more:'data-a="pn"',
+   day:D=>{const p=r2(D.reduce((s,t)=>s+t.pnl,0));return `<b class="${cls(p)}">${usd(p,1)}</b> · ${pls(D.length,'trade')}`},
+   row:(t,d)=>`<tr>
+   <td>${d?UI.tm(t.close):tfmt(t.close)}</td><td class="dim">${esc(t.account)}</td><td class="lm"><b>${esc(t.contract)}</b></td>
    <td class="ln">${t.side==='Short'?'<span class="sd-s" aria-hidden="true">&#9662;</span> <span class="sdw">Short</span>':'<span class="sd-l" aria-hidden="true">&#9652;</span> <span class="sdw">Long</span>'}</td><td>${esc(t.setup||'')}${t.mistakes?.length?` <span class="neg" title="${esc(t.mistakes.join(', '))}">· ${pls(t.mistakes.length,'mistake')}</span>`:''}</td><td class="r">${t.qty}</td><td class="r">${px(t.entry)}</td><td class="r">${px(t.exit)}</td>
    <td>${dur((t.close-t.open)/1000)}</td><td class="r">${usd(t.fee)}</td><td class="r">${usd(t.comm)}</td>
    <td class="r lk"><b class="${cls(t.pnl)}">${usd(t.pnl,1)}</b></td>
-   <td class="lp">${tfmt(t.close)} · ${t.qty!==1?t.qty+' @ ':''}${px(t.entry)} → ${px(t.exit)} · ${(t.close-t.open)<6e4?dur((t.close-t.open)/1000):Math.round((t.close-t.open)/6e4)+'m'}${t.setup?' · '+esc(t.setup):''}${t.mistakes?.length?` · <span class="neg">${pls(t.mistakes.length,'mistake')}</span>`:''}</td>
-   <td class="r la">${t.note?`<span class="amb" title="${esc(t.note)}">*</span> `:''}${t.pics?.length?picBtn(t):''}<button class="ui-open" data-a="edit" data-v="${t.id}" aria-label="Edit the ${esc(t.contract)} trade, ${tfmt(t.close)}"></button></td></tr>`).join('');
+   <td class="lp">${UI.segs([d?UI.tm(t.close):tfmt(t.close),`${t.qty!==1?t.qty+' @ ':''}${px(t.entry)} → ${px(t.exit)}`,(t.close-t.open)<6e4?dur((t.close-t.open)/1000):Math.round((t.close-t.open)/6e4)+'m',t.setup&&esc(t.setup),t.mistakes?.length&&`<span class="neg">${pls(t.mistakes.length,'mistake')}</span>`])}</td>
+   <td class="r la">${t.note?`<span class="amb" title="${esc(t.note)}">*</span> `:''}${t.pics?.length?picBtn(t):''}<button class="ui-open" data-a="edit" data-v="${t.id}" aria-label="Edit the ${esc(t.contract)} trade, ${tfmt(t.close)}"></button></td></tr>`});
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr>${LOGC.map((c,i)=>c?`<th${c.type==='num'&&!c.left?' class="r"':''}>${F.th(i)}</th>`:'<th><span class="ui-sr">Actions</span></th>').join('')}</tr></thead>
-  <tbody>${body||`<tr><td colspan="${LOGC.length}" class="dim">No trades in this view_</td></tr>`}</tbody></table></div>
-  <div class="calf"><div><button data-a="pp" aria-label="Previous page">&lt;</button> Page <b>${U.page+1}</b> of ${pages} <button data-a="pn" aria-label="Next page">&gt;</button></div><span class="dim">${rows.length} record${rows.length===1?'':'s'}${F.clear()}</span></div></div>`;
+  ${L.body||`<tbody><tr><td colspan="${LOGC.length}" class="dim">No trades in this view_</td></tr></tbody>`}</table></div>
+  ${L.foot}</div>`;
 }
 
 /* ---------- breakdowns (what TradeZella / Edgewonk / Tradervue lead with) ---------- */
@@ -1425,7 +1428,7 @@ const ACT={
   fdel:v=>{dlg.close();ACT.del(v)},
   del:v=>{const i=S.trades.findIndex(t=>t.id===v);if(i<0)return;const[t]=S.trades.splice(i,1);save();render();
     UI.undo(`${t.contract} trade deleted`,()=>{S.trades.splice(Math.min(i,S.trades.length),0,t);save();render()})},
-  pp:()=>{U.page--;render()},pn:()=>{U.page++;render()}
+  pn:()=>{U.page++;render()}   // Show more: 20 more rows of the log
 };
 function shift(k){const d=new Date(U.month.y,U.month.m+k,1);U.month={y:d.getFullYear(),m:d.getMonth()};render()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&ACT[b.dataset.a])ACT[b.dataset.a](b.dataset.v)});
