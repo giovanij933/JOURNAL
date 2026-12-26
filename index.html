@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-GjH78gqQauEYHtOF2m3uqsaafM+JMjTeBgUFSshbaoU='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-EJnCTBx4NYT2ityI9cYGQLkhw+Nc1/eTypF08Dis6m0='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -366,6 +366,11 @@ const PIC=(()=>{
   const drop=id=>{const u=TH.get(id);if(u)URL.revokeObjectURL(u);TH.delete(id)};
   let want=new Set(),tm=0;
   const load=ids=>Promise.all(ids.filter(id=>!TH.has(id)).map(id=>run('readonly',st=>st.get(id)).then(r=>{if(!TH.has(id))TH.set(id,r?.thumb?URL.createObjectURL(r.thumb):null)},()=>TH.set(id,null))));
+  // the thumbnails just loaded go into the rows waiting for them (picBtn's outline becomes the picture, the same size),
+  // where drawing the whole page again for them replaced the log about 0.3 s after it opened, a row under a finger
+  // included, and cost the phone that much again (ARCHITECTURE.md 2b)
+  const fill=ids=>{const w=new Set(ids.filter(id=>TH.get(id)));if(!w.size)return;
+    for(const t of S.trades)if(w.has(t.pics?.[0]))document.querySelectorAll(`button.tpb[data-v="${CSS.escape(String(t.id))}"]>.tpx`).forEach(x=>{const i=document.createElement('img');i.src=TH.get(t.pics[0]);i.alt='';x.replaceWith(i)})};
   return {
     load,get:id=>run('readonly',st=>st.get(id)),all:()=>run('readonly',st=>st.getAll()),
     put:recs=>run('readwrite',st=>{recs.forEach(r=>st.put(r))}).then(()=>recs.forEach(r=>{drop(r.id);TH.set(r.id,URL.createObjectURL(r.thumb))})),
@@ -373,9 +378,9 @@ const PIC=(()=>{
     clear:()=>run('readwrite',st=>{st.clear()}).then(()=>[...TH.keys()].forEach(drop)),
     // the ids kept, with when each was added (for the clean-up below)
     keys:()=>run('readonly',st=>st.getAll()).then(R=>R.map(r=>[r.id,r.at||0])),
-    // a thumbnail's URL for the page now: '' while it loads (the page draws again once the ones it asked for have),
-    // null when it isn't on this device
-    thumb:id=>{if(TH.has(id))return TH.get(id);want.add(id);tm||=setTimeout(()=>{tm=0;const w=[...want];want=new Set();load(w).then(render)},0);return ''}
+    // a thumbnail's URL for the page now: '' while it loads (each goes into its row once it has: fill), null when it
+    // isn't on this device
+    thumb:id=>{if(TH.has(id))return TH.get(id);want.add(id);tm||=setTimeout(()=>{tm=0;const w=[...want];want=new Set();load(w).then(()=>fill(w))},0);return ''}
   };
 })();
 // a picture as it's kept: a JPEG at most max px on its longer side (white under any transparency)
@@ -1504,7 +1509,9 @@ function heroToday(){
 // a redraw replaces the button that had focus (calendar arrows, paging, EDIT once its dialog closes): focus goes to its
 // replacement, so the keyboard and VoiceOver keep their place
 let shown=tday(Date.now());   // the trading day on screen
-{const r0=render;render=function(...a){const f=document.activeElement,sel=f&&f.dataset?.a&&f.closest('#app,#top')?`[data-a="${f.dataset.a}"]`+(f.dataset.v!=null?`[data-v="${CSS.escape(f.dataset.v)}"]`:''):'',i=sel?[...document.querySelectorAll(sel)].indexOf(f):-1;
+// a draw in the same run of code as a dialog's close() (a form's Save) is made right after the next frame, the
+// frame that shows the form leaving (UI.held, ARCHITECTURE.md 2b)
+{const r0=render;render=function(...a){if(UI.held?.(()=>render.apply(this,a),r0))return;const f=document.activeElement,sel=f&&f.dataset?.a&&f.closest('#app,#top')?`[data-a="${f.dataset.a}"]`+(f.dataset.v!=null?`[data-v="${CSS.escape(f.dataset.v)}"]`:''):'',i=sel?[...document.querySelectorAll(sel)].indexOf(f):-1;
   shown=tday(Date.now());r0.apply(this,a);UI.animate($('#app'));UI.animate($('#top'));if(sel&&!f.isConnected)document.querySelectorAll(sel)[i]?.focus({preventScroll:true})};UI.animate($('#top'));UI.animate($('#app'))}
 // a home-screen app can sit open overnight or past the roll hour: back on screen on a new trading day, redraw "today"
 const fresh=()=>{if(!document.hidden&&tday(Date.now())!==shown)render()};document.addEventListener('visibilitychange',fresh);setInterval(fresh,6e4);
