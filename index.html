@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-RbLdIrfyk0MYHFZ0698rMUov0iD1JcRYXGtzpQqDGk0='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-5pAffKk853cTYXRDFIP0YQfXoHWyLkfmmdVuaBbuml8='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -411,15 +411,19 @@ const blobOf=v=>{const m=typeof v==='string'&&v.length<8e6&&DURL.exec(v);if(!m)r
 const picsIn=(o,st)=>{const used=new Set(st.trades.flatMap(t=>t.pics||[]));return isO(o)?Object.entries(o).filter(([id])=>pid(id)&&used.has(id))
   .map(([id,v])=>({id,at:Date.now(),full:blobOf(v?.full),thumb:blobOf(v?.thumb)})).filter(r=>r.full&&r.thumb):[]};
 // the log's thumbnail of a trade's first picture, with how many it has; a picture on another device is an outline
+// (\x3c is the opening bracket. This script is part of the page's HTML, and now and then, as the page arrives,
+// Chromium's preload scanner reads the middle of it as HTML: an image tag written out plainly was a tag to it, and it
+// fetched the placeholder itself as an address, a 404 the release check failed on. Not a word of this comment may be
+// such a tag either. All three pictures' tags are written this way.)
 const picBtn=t=>{const n=t.pics.length,u=PIC.thumb(t.pics[0]);
-  return `<button type="button" class="tpb" data-a="pic" data-v="${t.id}" aria-label="${n>1?n+' pictures':'Picture'} of this trade">${u?`<img src="${u}" alt="">`:'<span class="tpx" aria-hidden="true"></span>'}${n>1?`<b>${n}</b>`:''}</button>`};
+  return `<button type="button" class="tpb" data-a="pic" data-v="${t.id}" aria-label="${n>1?n+' pictures':'Picture'} of this trade">${u?`\x3cimg src="${u}" alt="">`:'<span class="tpx" aria-hidden="true"></span>'}${n>1?`<b>${n}</b>`:''}</button>`};
 // the picture sheet: a trade's pictures one at a time (arrows or ‹ › for the next), the trade above them
 let pvURL='';
 async function picView(id,i=0){
   const t=S.trades.find(x=>x.id===id);if(!t?.pics?.length)return;const n=t.pics.length;i=(i%n+n)%n;
   const r=await PIC.get(t.pics[i]).catch(()=>null);if(pvURL)URL.revokeObjectURL(pvURL);pvURL=r?.full?URL.createObjectURL(r.full):'';const p=net(t);
   dlg.innerHTML=`<div class="pvh"><b>${esc(t.contract)}</b><span>${t.side} ${t.qty} · ${px(t.entry)} → ${px(t.exit)}</span><b class="${cls(p)}">${usd(p,1)}</b><span class="dim">${tfmt(t.close)}</span>${t.setup||t.mistakes?.length?`<span class="pvt">${esc(t.setup||'')}${t.setup&&t.mistakes?.length?' · ':''}${t.mistakes?.length?`<span class="neg">${esc(t.mistakes.join(', '))}</span>`:''}</span>`:''}</div>
-   <div class="pvw"><div class="pvi">${pvURL?`<img src="${pvURL}" alt="Picture ${i+1} of ${n} of this ${esc(t.contract)} trade">`:'<p class="dim">This picture is on the device it was added on. Pictures stay on their device; Back up JSON there carries them.</p>'}</div>
+   <div class="pvw"><div class="pvi">${pvURL?`\x3cimg src="${pvURL}" alt="Picture ${i+1} of ${n} of this ${esc(t.contract)} trade">`:'<p class="dim">This picture is on the device it was added on. Pictures stay on their device; Back up JSON there carries them.</p>'}</div>
    ${n>1?`<button type="button" class="pvn l" data-a="picp" data-v="${t.id}:${i-1}" aria-label="Previous picture">&lsaquo;</button><button type="button" class="pvn r" data-a="picp" data-v="${t.id}:${i+1}" aria-label="Next picture">&rsaquo;</button><span class="pvc">${i+1} of ${n}</span>`:''}</div>
    <div class="fa2"><button type="button" data-a="pedit" data-v="${t.id}">Edit trade</button><button type="button" class="pri" data-a="x">Done</button></div>`;
   dlg.querySelector('.pvi img')?.addEventListener('click',e=>e.target.parentElement.classList.toggle('zoom'));
@@ -776,7 +780,7 @@ function tradeForm(t,from){
   let pics=[...(t?.pics||[])];const fresh=new Map();   // id → a picture added here, not saved yet (with its thumbnail's URL)
   const drawPics=()=>{const el=$('#tpics');if(!el)return;
     el.innerHTML=`<span>Pictures</span><div class="tpl">${pics.map((id,i)=>{const u=fresh.get(id)?.url??PIC.thumb(id);
-      return `<span class="tpt">${u?`<img src="${u}" alt="Picture ${i+1}">`:''}<button type="button" data-rm="${id}" aria-label="Remove picture ${i+1}">&times;</button></span>`}).join('')}${pics.length<PMAX?'<label class="tpa"><input type="file" accept="image/*" multiple hidden>+ Add picture</label>':''}</div>${pics.length?'':'<small>A chart screenshot of the trade. You can paste one too.</small>'}`};
+      return `<span class="tpt">${u?`\x3cimg src="${u}" alt="Picture ${i+1}">`:''}<button type="button" data-rm="${id}" aria-label="Remove picture ${i+1}">&times;</button></span>`}).join('')}${pics.length<PMAX?'<label class="tpa"><input type="file" accept="image/*" multiple hidden>+ Add picture</label>':''}</div>${pics.length?'':'<small>A chart screenshot of the trade. You can paste one too.</small>'}`};
   PIC.load(pics).then(drawPics);drawPics();
   const addPics=async files=>{
     const F=[...files].filter(x=>/^image\//.test(x.type)).slice(0,PMAX-pics.length);
