@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-EJnCTBx4NYT2ityI9cYGQLkhw+Nc1/eTypF08Dis6m0='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-RbLdIrfyk0MYHFZ0698rMUov0iD1JcRYXGtzpQqDGk0='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -120,7 +120,12 @@ footer select,footer button{padding:3px 8px;font-size:11px}
 dialog{background:var(--panel);color:var(--tx);border:1px solid var(--border-soft);padding:20px;width:min(560px,calc(100vw - 24px))}
 dialog::backdrop{background:var(--scrim)}
 dialog h3{margin:0 0 14px;font-size:17px;font-weight:600;color:var(--text-primary)}
-.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:10px}.fgrid>label,.fgrid :is(input,select){min-width:0}
+/* the trade's two times, to the second, need about 290 px each: side by side only where both fit whole, else one a line
+   (with 1fr 1fr the Closed field ran past the 560 px sheet's edge and lost its calendar button) */
+#tf .fgrid.fdt{grid-template-columns:repeat(auto-fit,minmax(min(100%,18.5rem),1fr))}
+/* the trade's sheet is 680 px on a tablet or a computer, so the two times sit side by side there; a phone has one a line */
+@media (min-width:641px){#dlg:has(>#tf){width:min(680px,calc(100vw - 24px))}}
 label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
 label input,label select,label textarea,dialog textarea{width:100%;font-size:13px;letter-spacing:0;text-transform:none;color:var(--tx)}
 textarea{resize:vertical}
@@ -732,7 +737,7 @@ function tradeForm(t,from){
    <label>Qty<input name="qty" type="number" inputmode="numeric" min="1" step="1" required value="${d.qty}"></label>
    <label>Account<input name="account" list="accts" required value="${esc(d.account)}"></label>
   </div>
-  <div class="fgrid">
+  <div class="fgrid fdt">
    <label>Opened<input name="open" type="datetime-local" step="1" required value="${dtl(d.open)}"></label>
    <label>Closed<input name="close" type="datetime-local" step="1" required value="${dtl(d.close)}"></label>
   </div>
