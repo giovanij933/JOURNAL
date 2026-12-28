@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-5pAffKk853cTYXRDFIP0YQfXoHWyLkfmmdVuaBbuml8='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-w7/kzDnm2Nee+uawS/mTRMx0v8pnTC46Y5azVchweko='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1491,7 +1491,8 @@ function doAct(a){if(!/^\w+$/.test(a||''))return;if(a==='week')return weekForm(w
 // TODAY's Settings › Sample data (ISIONXXX ARCHITECTURE.md 2w): TODAY has asked already, so the sample loads without asking
 // again, then this app says so (TODAY redraws once every app has)
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.isx==='do')doAct(e.data.act);
-  else if(e.data.isx==='sample'){sample();e.source?.postMessage({isx:'sampled'},location.origin)}});   // its pictures follow in a moment
+  // in place of what's there, as TODAY says: what Delete everything clears, then the sample (its pictures follow in a moment)
+  else if(e.data.isx==='sample'){S=state({roll:S.roll,maxLoss:S.maxLoss});PIC.clear().catch(()=>{});sample();e.source?.postMessage({isx:'sampled'},location.origin)}});
 {const m=/do=(\w+)/.exec(location.hash);if(m){history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>doAct(m[1]),0)}}
 /* ---------- today at a glance (shared hero, timeline and motion from ui.js) ---------- */
 function heroToday(){
