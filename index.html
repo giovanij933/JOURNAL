@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-w7/kzDnm2Nee+uawS/mTRMx0v8pnTC46Y5azVchweko='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-EsG689n1lEQnBvR55YewVCpLoByOBtsn2P1yFgEYtys='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -159,7 +159,8 @@ label.tmc input:focus-visible+span{outline:2px solid var(--accent);outline-offse
 html body #dlg #tf input.tmx{flex:1 1 120px;min-width:0;height:32px;min-height:32px;padding:0 12px;border:1px dashed var(--border-soft);border-radius:999px;background:transparent;font-size:16px}
 .pvt{flex-basis:100%;font-size:13px}
 .tgh{margin:12px 0 4px;font-size:13px}
-.g2{grid-template-columns:1fr 1fr}
+/* on a wide screen the Mistakes card has the row to itself: its rows in two columns, on the halves of the cards above */
+@media(min-width:1001px){.evs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:56px}}
 .ev2{padding:7px 0}.ev2>:is(span,b){display:flex;flex-direction:column;min-width:0;gap:1px}.ev2>b{align-items:flex-end;flex:none;white-space:nowrap}
 .ev2 .tl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev2 .dim{font-size:12px;font-weight:400}
 .pvi{display:grid;place-items:center;min-height:160px;border-radius:12px;overflow:hidden;background:var(--raised)}
@@ -223,7 +224,7 @@ dialog.rvd .rv button.wko,dialog.rvd .rvh .rvw{border-radius:999px;padding:9px 1
 #toast{position:fixed;inset:auto auto 24px 50%;margin:0;overflow:visible;transform:translateX(-50%);max-width:90vw;background:var(--panel);border:1px solid var(--border-soft);color:var(--text-primary);padding:8px 14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
 
-@media(max-width:1000px){.g4{grid-template-columns:1fr 1fr}.g21,.g3,.g2{grid-template-columns:1fr}}
+@media(max-width:1000px){.g4{grid-template-columns:1fr 1fr}.g21,.g3{grid-template-columns:1fr}}
 @media(max-width:560px){
   body{padding-left:10px;padding-right:10px}
   .g4,.fgrid{grid-template-columns:1fr}
@@ -448,7 +449,7 @@ function view(useRange=true,skip=''){
   let T=S.trades.map(t=>({...t,pnl:net(t),day:tday(t.close)}))
     .filter(t=>(U.acct==='all'||t.account===U.acct)&&(skip==='stat'||U.stat==='all'||res(t.pnl)===U.stat)&&(!useRange||inR(t.day))
       &&(!on('hour')||ohr(t)===x.hour)&&(!on('wd')||owd(t)===x.wd)&&(!on('inst')||root(t.contract)===x.inst)&&(!on('side')||t.side===x.side)
-      &&(!on('setup')||(t.setup||'')===x.setup)&&(!on('mis')||(t.mistakes||[]).includes(x.mis)));
+      &&(!on('mis')||(t.mistakes||[]).includes(x.mis)));
   // green / red / flat days: decided by the day's net over the trades the other filters leave
   if(on('dres')){const D={};T.forEach(t=>D[t.day]=(D[t.day]||0)+t.pnl);T=T.filter(t=>res(r2(D[t.day]))===x.dres)}
   return T.sort((a,b)=>a.close-b.close);
@@ -591,24 +592,20 @@ function brk(T){
   T.forEach(t=>{const d=new Date(t.open||t.close);hours[d.getHours()]+=t.pnl;wd[d.getDay()]+=t.pnl});
   return {inst:Object.entries(by(t=>root(t.contract))).sort((a,b)=>b[1].pnl-a[1].pnl),side:by(t=>t.side),hours:hours.map(r2),wd:wd.map(r2)};
 }
-// tags (ARCHITECTURE.md 2ee): what each setup made, and what each mistake cost: the net of the trades it's on. Each
-// card leaves out its own filter, like By instrument, so a picked row stays among the others
-function tagCards(){
-  const grp=(T,keys)=>{const G={};T.forEach(t=>keys(t).forEach(k=>{const g=G[k]??={n:0,w:0,pnl:0,gp:0,gl:0};g.n++;g.pnl+=t.pnl;if(t.pnl>0){g.w++;g.gp+=t.pnl}else g.gl-=t.pnl}));return G};
-  const pf=g=>g.gl?(g.gp/g.gl).toFixed(2):g.gp?'&infin;':'—',wr=g=>Math.round(g.w/g.n*100)+'%',n=g=>`<span class="dim">· ${pls(g.n,'trade')}</span>`;
-  // two lines a row, as a stock list: the tag over its count, the net over the rates, so nothing wraps on a phone
-  const row=(f,v,lab,g,tail)=>`<div class="ev ev2 pick${U.x[f]===v?' on':''}" role="button" tabindex="0" aria-pressed="${U.x[f]===v}" data-a="xf" data-v="${f}:${esc(v)}"><span><span class="tl">${lab}</span> <span class="dim">${pls(g.n,'trade')}</span></span><b><span class="${cls(r2(g.pnl))}">${usd(r2(g.pnl),1)}</span> <span class="dim">${tail(g)}</span></b></div>`;
-  const TS=view(true,'setup'),TM=view(true,'mis'),SG=grp(TS,t=>[t.setup||'']),MG=grp(TM,t=>t.mistakes||[]);
-  const su=Object.entries(SG).sort((a,b)=>!a[0]-!b[0]||b[1].pnl-a[1].pnl),tagged=su.some(([k])=>k),best=su.find(([k,g])=>k&&g.pnl>0);
-  const mi=Object.entries(MG).sort((a,b)=>a[1].pnl-b[1].pnl),G2=grp(TM,t=>[t.mistakes?.length?'m':'c']),cm=G2.c||{n:0,w:0,pnl:0},wm=G2.m||{n:0,w:0,pnl:0};
-  return `<section class="g g2">
- <div class="card"><p class="h">By setup</p><div class="k">Net P&amp;L · win rate · profit factor</div><div class="big">${best?esc(best[0]):'—'}</div>
-  ${tagged?su.map(([k,g])=>row('setup',k,k?esc(k):'No setup',g,g=>`${wr(g)} won · PF ${pf(g)}`)).join(''):'<p class="dim tgh">No setups yet. Pick one in a trade\'s form, and what each setup makes shows here.</p>'}</div>
+// tags (ARCHITECTURE.md 2ee): what each mistake cost: the net of the trades it's on. The card leaves out its own
+// filter, like By instrument, so a picked row stays among the others
+function misCard(){
+  const T=view(true,'mis'),grp=keys=>{const G={};T.forEach(t=>keys(t).forEach(k=>{const g=G[k]??={n:0,w:0,pnl:0};g.n++;g.pnl+=t.pnl;if(t.pnl>0)g.w++}));return G};
+  const wr=g=>g.n?Math.round(g.w/g.n*100)+'% won':'—';
+  // two lines a row, as a stock list: the mistake over its count, the net over the win rate, so nothing wraps on a phone
+  const row=(k,g)=>`<div class="ev ev2 pick${U.x.mis===k?' on':''}" role="button" tabindex="0" aria-pressed="${U.x.mis===k}" data-a="xf" data-v="mis:${esc(k)}"><span><span class="tl">${esc(k)}</span> <span class="dim">${pls(g.n,'trade')}</span></span><b><span class="${cls(r2(g.pnl))}">${usd(r2(g.pnl),1)}</span> <span class="dim">${wr(g)}</span></b></div>`;
+  const mi=Object.entries(grp(t=>t.mistakes||[])).sort((a,b)=>a[1].pnl-b[1].pnl),G2=grp(t=>[t.mistakes?.length?'m':'c']),cm=G2.c||{n:0,w:0,pnl:0},wm=G2.m||{n:0,w:0,pnl:0};
+  return `<section class="g">
  <div class="card"><p class="h">Mistakes</p><div class="k">Net P&amp;L of the trades with a mistake</div><div class="big ${cls(r2(wm.pnl))}">${wm.n?usd(r2(wm.pnl),1):'—'}</div>
-  ${mi.length?mi.map(([k,g])=>row('mis',k,esc(k),g,g=>wr(g)+' won')).join('')+`
+  ${mi.length?`<div class="evs">${mi.map(([k,g])=>row(k,g)).join('')}</div>
   <div class="sec">With and without</div>
-  <div class="ev ev2"><span><span class="tl">No mistake</span> <span class="dim">${pls(cm.n,'trade')}</span></span><b><span class="${cls(r2(cm.pnl))}">${usd(r2(cm.pnl),1)}</span> <span class="dim">${cm.n?wr(cm)+' won':'—'}</span></b></div>
-  <div class="ev ev2"><span><span class="tl">A mistake</span> <span class="dim">${pls(wm.n,'trade')}</span></span><b><span class="${cls(r2(wm.pnl))}">${usd(r2(wm.pnl),1)}</span> <span class="dim">${wm.n?wr(wm)+' won':'—'}</span></b></div>`:'<p class="dim tgh">No mistakes tagged. Tick one in a trade\'s form, and what it costs shows here.</p>'}</div>
+  <div class="evs"><div class="ev ev2"><span><span class="tl">No mistake</span> <span class="dim">${pls(cm.n,'trade')}</span></span><b><span class="${cls(r2(cm.pnl))}">${usd(r2(cm.pnl),1)}</span> <span class="dim">${wr(cm)}</span></b></div>
+  <div class="ev ev2"><span><span class="tl">A mistake</span> <span class="dim">${pls(wm.n,'trade')}</span></span><b><span class="${cls(r2(wm.pnl))}">${usd(r2(wm.pnl),1)}</span> <span class="dim">${wr(wm)}</span></b></div></div>`:'<p class="dim tgh">No mistakes tagged. Tick one in a trade\'s form, and what it costs shows here.</p>'}</div>
 </section>`;
 }
 // chart columns → their day: bars per trading day (Performance, Volume) and points per trade (Equity, Drawdown)
@@ -624,7 +621,7 @@ const tradeAt=(T,vals)=>(i0,i1)=>{const t=i1>1&&T[i1-2];if(!t)return null;   // 
 function xfBar(){
   const DW=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],R={win:'Wins',be:'Breakeven',loss:'Losses'},D={win:'Green days',be:'Flat days',loss:'Red days'};
   const c=[U.stat!=='all'&&['stat',R[U.stat]],U.x.dres&&['dres',D[U.x.dres]],U.x.hour!=null&&['hour','Entry '+new Date(2000,0,1,U.x.hour).toLocaleTimeString('en-US',{hour:'numeric'})],
-    U.x.wd!=null&&['wd',DW[U.x.wd]],U.x.inst&&['inst',esc(U.x.inst)],U.x.side&&['side',U.x.side],U.x.setup!=null&&['setup',U.x.setup?esc(U.x.setup):'No setup'],U.x.mis&&['mis',esc(U.x.mis)],/^\d{4}-/.test(U.range)&&['range',dlabel(U.range)]].filter(Boolean);
+    U.x.wd!=null&&['wd',DW[U.x.wd]],U.x.inst&&['inst',esc(U.x.inst)],U.x.side&&['side',U.x.side],U.x.mis&&['mis',esc(U.x.mis)],/^\d{4}-/.test(U.range)&&['range',dlabel(U.range)]].filter(Boolean);
   const el=$('#xf');el.hidden=!c.length;
   el.innerHTML=c.length?`<span>Filtered</span>${c.map(([k,l])=>`<button data-a="xclr" data-v="${k}" aria-label="Remove filter: ${l}"><b>${l}</b> ×</button>`).join('')}${c.length>1?'<button class="clr" data-a="xall">Clear all</button>':''}`:'';
 }
@@ -702,7 +699,7 @@ ${(()=>{const B=brk(view(true,'hour')),BW=brk(view(true,'wd')),BI=brk(view(true,
   <div class="sec">Long vs short</div>
   ${['Long','Short'].map(k=>{const g=BS.side[k];return g?`<div class="ev pick${U.x.side===k?' on':''}" role="button" tabindex="0" aria-pressed="${U.x.side===k}" data-a="xf" data-v="side:${k}"><span>${k} <span class="dim">· ${g.n}</span></span><b><span class="${cls(g.pnl)}">${usd(g.pnl,1)}</span> <span class="dim">· ${Math.round(g.w/g.n*100)}% win</span></b></div>`:`<div class="ev"><span>${k}</span><b class="dim">—</b></div>`}).join('')}</div>
 </section>`})()}
-${tagCards()}
+${misCard()}
 ${table(T)}`);
 }
 
