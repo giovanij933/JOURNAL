@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-EsG689n1lEQnBvR55YewVCpLoByOBtsn2P1yFgEYtys='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-G9TcARcR/O/iTA310i4NDLSzg0Q5YfInE5PDLa2r06w='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -58,7 +58,7 @@ button:hover,select:hover{border-color:var(--accent);color:var(--accent-text)}
 .gauge{display:block;width:120px;max-width:100%;margin:8px auto 12px;overflow:visible}
 .gauge path{fill:none;stroke-width:11;stroke-linecap:round}
 .s0{stroke:var(--track)}.sg{stroke:var(--green)}.sr{stroke:var(--red)}.sd{stroke:var(--dim)}
-.gauge text{fill:var(--tx);font:700 22px var(--f);letter-spacing:-.02em}.gauge text.sm{font-size:16px}
+.gauge text{fill:var(--tx);font:700 22px var(--f);letter-spacing:-.02em}.gauge text.sm{font-size:16px}.gauge tspan.xs{font-size:14px}
 .lg{display:grid;grid-template-columns:14px 1fr auto 46px;align-items:center;padding:2px 0}
 .lg em{font-style:normal;color:var(--dim);text-align:right}
 .dot{display:inline-block;width:7px;height:7px}
@@ -72,12 +72,12 @@ button:hover,select:hover{border-color:var(--accent);color:var(--accent-text)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,.9fr);gap:4px}
 .dw{font-size:12px;color:var(--dim);text-align:center;padding:4px 0}
 .cd{min-height:66px;padding:6px;border:1px solid var(--line);background:var(--raised);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;letter-spacing:0;color:var(--dim);overflow:hidden}
-.cd b{font-size:12px}.cd em{font-style:normal;font-size:10px}.cd em .ts{display:none}
+.cd b{font-size:12px}.cd em{font-style:normal;font-size:10px}.cd .ts{display:none}
 .cd.we,.cd.off{background:repeating-linear-gradient(135deg,var(--raised) 0 6px,var(--border-soft) 6px 7px)}
 .cd.off{border-color:transparent;opacity:.5}
 .cd.p{background:var(--success-soft);border-color:var(--success-line)}
 .cd.n{background:var(--error-soft);border-color:var(--error-line)}
-.cd.now span{color:var(--accent-text)}
+.cd.now>span{color:var(--accent-text)}
 .cd.sel{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .cd.wk{border-style:dashed}
 .calf{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -229,14 +229,17 @@ dialog.rvd .rv button.wko,dialog.rvd .rvh .rvw{border-radius:999px;padding:9px 1
   body{padding-left:10px;padding-right:10px}
   .g4,.fgrid{grid-template-columns:1fr}
   #tf .fgrid.tf2{grid-template-columns:1fr 1fr}
-  .cd{min-height:50px;padding:3px}.cd b{font-size:10px}
-  /* a phone's cell is about 33 px inside: "3 trades" needs 40, "3 tr" 16 (an empty week's "—" stays out) */
-  .cd em{font-weight:500;white-space:nowrap}.cd em .tl,.cd em:only-child{display:none}.cd em .ts{display:inline}
+  .cal{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}.cd{min-height:50px;padding:3px}.cd>span{white-space:nowrap}.cd b{font-size:10px;letter-spacing:-.02em}
+  /* a phone's cell is about 34 px inside: "-$1,295" needs 42, "-$1.3k" 33; "3 trades" 40, "3 tr" 16 (an empty week's "—" stays out) */
+  .cd em{font-weight:500;white-space:nowrap}.cd .tl,.cd em:only-child{display:none}.cd .ts{display:inline}
   .eqs{gap:14px}
   .pm-ck{grid-template-columns:1fr}
 }
+/* the narrowest phones (an iPhone in Display Zoom is 320 px): room for a day of four figures and a year of six */
+@media(max-width:359px){dialog.rvd .rv button.wkd{grid-template-columns:1fr auto auto}.rv .wkd .wbr{display:none}}
+@media(max-width:340px){.cd b{font-size:9px}html body .ui-stats .ui-stat b{font-size:17px}}
 h1.brand{margin:0}
-.cd.p,.cd.n{color:var(--tx)}.cd.p em,.cd.n em{color:color-mix(in srgb,var(--tx) 74%,transparent)}.cd.p.now span,.cd.n.now span{color:var(--tx);text-decoration:underline;text-underline-offset:2px}
+.cd.p,.cd.n{color:var(--tx)}.cd.p em,.cd.n em{color:color-mix(in srgb,var(--tx) 74%,transparent)}.cd.p.now>span,.cd.n.now>span{color:var(--tx);text-decoration:underline;text-underline-offset:2px}
 /* the trade form's costs: one line until opened ($ per point, fee, commission) */
 #tf .fgrid.tf3{grid-template-columns:1fr 1fr 1fr}
 #tf .tcost{margin:0 0 12px;border-radius:14px;background:color-mix(in srgb,var(--text-muted) 13%,transparent)}
@@ -318,6 +321,8 @@ const tfmt=ms=>FMT.dt.format(ms);
 const usd=(v,plus)=>(v<0?'-':plus&&v>0?'+':'')+'$'+FMT.n2.format(Math.abs(v));
 const HRS=[];   // the 24 hour labels ("9 AM"), each made once
 const usd0=v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+// four figures and up in thousands, for a phone's calendar cell: $1.3k, -$12k
+const usdk=v=>{const a=Math.round(Math.abs(v));return a<1000?usd0(v):(v<0?'-$':'$')+(a/1e3).toFixed(a<9950?1:0).replace(/\.0$/,'')+'k'};
 const px=v=>{const s=String(v);return s.includes('.')&&s.split('.')[1].length>2?s:v.toFixed(2)};
 const cls=v=>v>0?'pos':v<0?'neg':'dim';
 const dur=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}h ${m}m`:m?`${m}m ${x}s`:`${x}s`};
@@ -484,6 +489,8 @@ const ARC='M60 10a50 50 0 1 1 0 100a50 50 0 1 1 0-100', ND='<div class="nd">No d
 // the ring: UI.gauge (ui.js); a segment can carry a cross-filter (f = 'key:value'): click it to filter, and it stays
 // bright while the others dim
 function gauge(segs,label,cap){return UI.gauge(segs,label,{off:xoff,cap})}
+// the net inside its ring: a size smaller from six figures (+$125,000 touched the ring), in millions after that
+const ringNet=v=>{const a=Math.round(Math.abs(v)),s=(v<0?'-':'+')+(a<1e6?usd0(a):'$'+(a/1e6).toFixed(2)+'M');return s.length>8?`<tspan class="xs">${s}</tspan>`:s};
 // a chart is ~600 px wide: more points than that only costs time and memory. Keep each bucket's low and high, in
 // order, so peaks and drawdowns still show.
 // long ranges: average runs of k neighbours so every bar or point stays readable on a phone (the newest run ends
@@ -539,8 +546,10 @@ function calendar(){
   // weeks run Monday to Sunday, so the Week column matches the Today card's trading week
   const D={};view(false).forEach(t=>{D[t.day]??={pnl:0,n:0};D[t.day].pnl+=t.pnl;D[t.day].n++});
   const {y,m}=U.month,lead=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),rows=Math.ceil((lead+dim)/7),today=tday(Date.now());
-  // the day's (or week's) P&L, then how many trades made it: "3 trades", or "3 tr" in a phone's narrow cell (ui: .tl/.ts)
-  const cell=(p,nn)=>`<b class="${cls(p)}">${usd0(p)}</b><em>${nn} <span class="tl">trade${nn>1?'s':''}</span><span class="ts">tr</span></em>`;
+  // the day's (or week's) P&L, then how many trades made it: "$1,295 · 3 trades", or "$1.3k · 3 tr" in a phone's narrow
+  // cell (.tl/.ts)
+  const amt=p=>{const l=usd0(p),k=usdk(p);return l===k?l:`<span class="tl">${l}</span><span class="ts">${k}</span>`};
+  const cell=(p,nn)=>`<b class="${cls(p)}">${amt(p)}</b><em>${nn} <span class="tl">trade${nn>1?'s':''}</span><span class="ts">tr</span></em>`;
   let h='',tot=0,nT=0,wd=0,ld=0,td=0;
   for(let r=0;r<rows;r++){
     let ws=0,wn=0;
@@ -653,7 +662,7 @@ function render(){
   ${gauge([[nd?sd.dw/nd:0,'sg','dres:win',`Win days: ${sd.dw}`],[nd?bd/nd:0,'sd','dres:be',`Breakeven days: ${bd}`],[nd?sd.dl/nd:0,'sr','dres:loss',`Loss days: ${sd.dl}`]],nd?pct(sd.dw,nd):'—','green days')}
   ${lg('bgp','Win days',sd.dw,pct(sd.dw,nd),'dres:win')}${lg('bgm','Breakeven days',bd,pct(bd,nd),'dres:be')}${lg('bgn','Loss days',sd.dl,pct(sd.dl,nd),'dres:loss')}</div>
  <div class="card"><p class="h">Profit factor</p><div class="k">Factor</div><div class="big">${pfW}</div>
-  ${gauge([[gs?sw.gp/gs:0,'sg','stat:win',`Profits: ${usd(sw.gp)}`],[gs?sw.gl/gs:0,'sr','stat:loss',`Losses: ${usd(sw.gl)}`]],gs?(sw.gp>=sw.gl?'+':'-')+usd0(Math.abs(sw.gp-sw.gl)):'—','net')}
+  ${gauge([[gs?sw.gp/gs:0,'sg','stat:win',`Profits: ${usd(sw.gp)}`],[gs?sw.gl/gs:0,'sr','stat:loss',`Losses: ${usd(sw.gl)}`]],gs?ringNet(sw.gp-sw.gl):'—','net')}
   ${lg('bgp','Profits',usd(sw.gp),'','stat:win')}${lg('bgn','Losses',usd(sw.gl),'','stat:loss')}${lg('bgd','Net',`<span class="${cls(sw.tot)}">${usd(sw.tot)}</span>`)}</div>
  <div class="card"><p class="h">Avg win/loss</p><div class="k">Average</div><div class="big ${cls(sw.aw-sw.al)}">${usd(sw.aw-sw.al)}</div>
   ${ev('Win',`<span class="pos">${usd(sw.aw,1)}</span>`,0,'','stat:win')}<div class="hb"><i class="bgp" style="width:${(sw.aw/mx*100).toFixed(1)}%"></i></div>
@@ -881,13 +890,14 @@ function exportCSV(){
 function sample(){
   /* A year of a profitable trader on full-size futures: NQ, ES and GC, in the front month of the day (NQ and ES roll a
      week before each quarterly expiry, GC on the 25th of the month before each even month), so the contracts change
-     through the year: NQH6, NQM6 ... Risk is about $300 a trade (NQ 12-20 pt x $20, ES 5-8 pt x $50, GC 2.5-4.0 x $100),
-     1 contract (2 on some trades in the last months), fees $5.00 a round trip. The target is 1R: most winners are
-     taken there, some trail a little further, a few run past 2R on a trend day and some are taken early; losers are
-     mostly cut at the stop, some sooner, a few slip past it; scratches go out at breakeven (an NQ tick in profit pays the
-     fees exactly, ES and GC scratches lose the fees). Over the year: a 63.0% win rate and a profit factor of 1.90.
+     through the year: NQH6, NQM6 ... Risk is about $300 a contract (NQ 12-20 pt x $20, ES 5-8 pt x $50, GC 2.5-4.0 x
+     $100): 1 contract for the first weeks, then 2 (3 on some trades in the last months), fees $5.00 each a round trip.
+     The target is 1R: most winners are taken there, some trail a little further, a few run past 2R on a trend day and
+     some are taken early; losers are mostly cut at the stop, some sooner, a few slip past it; scratches go out at
+     breakeven (an NQ tick in profit pays the fees exactly, ES and GC scratches lose the fees). Over the year: a net of
+     $125,000.00, a 63.0% win rate and a profit factor of 1.90.
      The year has a shape: a green first quarter, a spring drawdown of overtrading and moved stops, then a daily
-     stop (two losses or -$700) and a steadier climb. Trading days skip weekends, US market holidays, Christmas week,
+     stop (two losses or -$1,400) and a steadier climb. Trading days skip weekends, US market holidays, Christmas week,
      a summer week and a few days off. Prices follow a daily path that ends near today's levels, NQ and ES moving
      together. Fixed seeds: the same sample every time, only the dates move with today. */
   const mk=s=>()=>((s=Math.imul(s^s>>>15,2246822507)^Math.imul(s^s>>>13,3266489909),(s^=s>>>16)>>>0)/4294967296);
@@ -954,7 +964,8 @@ function sample(){
       const tr={id:uid(),account:ACCT,contract:front(r,d),side:long?'Long':'Short',qty,entry,exit,open,close,mult,fee:2.5*qty,comm:2.5*qty,note:rnd()<.16?pick(NOTE[kind]):''};
       S.trades.push(tr);G.push({x:tr,i,r,st:stop,tk:tick,lg:long,k:kind});
       const pnl=(exit-entry)*(long?1:-1)*qty*mult-5*qty;dayP+=pnl;if(pnl<0)losses++;
-      // the daily stop (two losses or -$700; a big green day often stops early too); in the first quarter, three losses
+      // the daily stop (two losses or -$1,400, which is -$700 here: each trade gets one contract more below; a big green
+      // day often stops early too); in the first quarter, three losses
       if(ph===2&&(losses>=2||dayP<=-700||dayP>=1200&&rnd()<.5)||ph===0&&losses>=3)break;
       // next setup a few minutes later; lunch is mostly skipped, and nothing after 3:30
       t=new Date(close+(5+rnd()*35)*60e3);
@@ -963,11 +974,12 @@ function sample(){
     }
     // a note on about a quarter of the days, in the tone of the day; the turnaround day says what changed
     const k=ymd(d);
-    if(i&&f>=.42&&(i-1)/N<.42)S.notes[k]??='New rule from today: two losses or $700 down and I\'m done for the day. No exceptions.';
+    if(i&&f>=.42&&(i-1)/N<.42)S.notes[k]??='New rule from today: two losses or $1,400 down and I\'m done for the day. No exceptions.';
     else if(rnd()<.28)S.notes[k]??=pick(broke||tilt&&dayP<-600?DAY.tilt:dayP>=900?DAY.big:dayP>0?DAY.up:dayP>-100?DAY.flat:DAY.down);
   });
-  // pin the headline numbers, a 63.0% win rate and a profit factor of 1.90. The draw lands close; trades without a note
-  // take up the rest: a spare scratch goes, a scratch becomes a 1R win (or an early win a scratch), winners give or take a tick
+  // pin the headline numbers: a 63.0% win rate, a net of $125,000.00 and a profit factor of 1.90. The draw lands close to
+  // the win rate; trades without a note take up the rest: a spare scratch goes, a scratch becomes a 1R win (or an early
+  // win a scratch)
   const free=g=>!g.x.note,at=(g,R)=>{const m=R?R*g.st:g.r==='NQ'?g.tk:0;g.x.exit=fix(g.x.entry+(g.lg?m:-m),g.tk)};
   const spread=(a,k)=>Array.from({length:Math.min(k,a.length)},(_,j)=>a[Math.floor((j+.5)*a.length/Math.min(k,a.length))]);
   const per={};G.forEach(g=>per[g.i]=(per[g.i]||0)+1);
@@ -976,10 +988,17 @@ function sample(){
   const won=()=>G.filter(g=>net(g.x)>0),want=Math.round(.63*G.length),nw=won().length;
   if(nw<want)spread(G.filter(g=>free(g)&&(g.k==='B'||g.k==='Le')),want-nw).forEach(g=>{at(g,1);g.k='W'});
   if(nw>want)spread(G.filter(g=>free(g)&&g.k==='We'),nw-want).forEach(g=>{at(g,0);g.k='B'});
-  const W=won(),side=s=>G.reduce((a,g)=>a+Math.max(0,s*net(g.x)),0),gl=side(-1);let gp=side(1);
-  for(let j=0,dir=Math.sign(1.9*gl-gp);dir&&j<W.length*40&&Math.sign(1.9*gl-gp)===dir;j++){
-    const g=W[Math.floor((j*.6180339887%1)*W.length)],p=net(g.x),e=g.x.exit;
-    g.x.exit=fix(e+(g.lg?dir:-dir)*g.tk,g.tk);const q=net(g.x);if(q<=0)g.x.exit=e;else gp+=q-p}
+  // the size: one contract more from the day that brings the year's losses nearest to what the net takes at 1.90
+  const NET=125e3,dl=days.map(()=>0);let gl=0,from=N;
+  G.forEach(g=>{const l=Math.max(0,-net(g.x));gl+=l;dl[g.i]+=l/g.x.qty});
+  while(from&&gl+dl[from-1]/2<NET/.9)gl+=dl[--from];
+  G.forEach(({x,i})=>{if(i>=from)x.fee=x.comm=2.5*++x.qty});
+  // then winners give or take a tick until the net is there to the cent. Half dollars come only from an ES tick on an odd
+  // number of contracts ($12.50, $37.50): one of those goes first if the total needs it, and the rest of them stay put
+  const W=won(),tv=g=>g.tk*g.x.mult*g.x.qty;let need=r2(NET-G.reduce((a,g)=>a+net(g.x),0));
+  const nudge=g=>{const dir=Math.sign(need),e=g.x.exit;g.x.exit=fix(e+(g.lg?dir:-dir)*g.tk,g.tk);if(net(g.x)>0)need=r2(need-dir*tv(g));else g.x.exit=e};
+  const odd=need%5&&W.find(g=>tv(g)%5);if(odd)nudge(odd);
+  for(let j=0;need&&j<W.length*40;j++){const g=W[Math.floor((j*.6180339887%1)*W.length)];if(tv(g)%5===0&&tv(g)<=Math.abs(need))nudge(g)}
   // tags (2ee), on a seed of their own after the trades, so the trades and LEARN's figures don't move: a setup on most
   // trades, as its note says where it names one, Reversals the setup that loses; the mistakes the notes and the year's
   // shape say: the spring's tilt (rule breaks, trades past the third of the day) and profits taken early from fear
