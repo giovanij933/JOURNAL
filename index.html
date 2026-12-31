@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-EzMeHpCNBzh5oOoqEwXjSLll+u/RSv5yUlv4DKN1Jz8='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-dg0sN81ODSqtwgs9QHpoCCVijvajGkDMkOzXUAh2Iiw='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -100,7 +100,7 @@ html body .ui-hero-top>select.acc:focus-visible{outline:2px solid var(--accent);
 .cap{font-size:11px;color:var(--dim);margin-top:6px;letter-spacing:.04em}
 .chart *{vector-effect:non-scaling-stroke}
 .chart .ln{fill:none;stroke-width:1.5}
-.hl{display:flex;justify-content:space-between;font-size:10px;color:var(--dim);margin-top:4px}.hl.hlh{display:grid;text-align:center;white-space:nowrap}
+.hl{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;white-space:nowrap;padding:0 1%;font-size:10px;color:var(--dim);margin-top:4px}
 .chart .z{stroke:var(--line2);stroke-dasharray:4 4}
 .cg .ln{stroke:var(--green)}.cg .ar{fill:var(--success-soft)}
 .cr .ln{stroke:var(--red)}.cr .ar{fill:var(--error-soft)}
@@ -304,16 +304,17 @@ const KEY='isx.journal.v1', PAGE=20;
 const SPEC={NQ:20,MNQ:2,ES:50,MES:5,YM:5,MYM:.5,RTY:50,M2K:5,GC:100,MGC:10,SI:5000,SIL:1000,HG:25000,CL:1000,MCL:100,NG:10000};
 const RANGES={today:'Today',week:'This week',month:'This month',year:'This year',all:'All time'};
 const ALIAS={
-  close:['closed','close','time','time (local)','exit time','exittime','exitedat','closed at','date','sold timestamp'],
-  open:['opened','open','entry time','entrytime','enteredat','opened at','bought timestamp'],
-  account:['account','account name','accountname'],
-  contract:['contract','symbol','instrument','contractname'],
-  side:['side','type','direction','market pos.','market pos'],   // NinjaTrader: Market pos. (without it every short read as long)
-  qty:['qty','quantity','size','contracts'],
-  entry:['entry','entry price','entryprice','buy price','avg entry'],
-  exit:['exit','exit price','exitprice','sell price','avg exit'],
-  mult:['multiplier','point value','mult'],
-  fee:['fee','fees'],comm:['comm','commission','commissions'],
+  // each in the order to look for them; a header counts without its spaces, dots and underscores
+  close:['closed','closedat','exittime','exitedat','closetime','close','time(local)','time','timestamp','date'],
+  open:['opened','openedat','entrytime','enteredat','opentime','open'],
+  account:['account','accountname'],
+  contract:['contract','symbol','instrument','contractname'],date:['date','tradedate'],
+  side:['side','direction','marketpos','type'],   // NinjaTrader: Market pos. (without it every short read as long)
+  qty:['qty','quantity','pairedqty','size','contracts'],
+  entry:['entry','entryprice','avgentry','buyprice'],
+  exit:['exit','exitprice','avgexit','sellprice'],
+  mult:['multiplier','pointvalue','mult'],
+  comm:['comm','commission','commissions'],
   dur:['duration'],note:['note','notes','comment'],
   setup:['setup','strategy','playbook'],mistakes:['mistakes','mistake']
 };
@@ -327,19 +328,32 @@ const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const addd=(s,k)=>{const d=pd(s);d.setDate(d.getDate()+k);return ymd(d)};
 const dtl=ms=>{const d=new Date(ms);return `${ymd(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
 // formatters made once: toLocaleString builds a new one on every call, which adds up over long tables and charts
-const FMT={dmy:new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'}),dt:new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),
+const FMT={dmy:new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'}),dt:new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}),hm:new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit'}),
   n0:new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),n1:new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),n2:new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})};
 const dlabel=s=>FMT.dmy.format(pd(s));
 const tfmt=ms=>FMT.dt.format(ms);
 const usd=(v,plus)=>(v<0?'-':plus&&v>0?'+':'')+'$'+FMT.n2.format(Math.abs(v));
 const HRS=[];   // the 24 hour labels ("9 AM"), each made once
-const usd0=v=>(v<0?'-':'')+'$'+Math.abs(Math.round(v)).toLocaleString('en-US');
+const usd0=v=>{const r=Math.round(Math.abs(v));return (v<0&&r?'-':'')+'$'+r.toLocaleString('en-US')};
 // four figures and up in thousands, for a phone's calendar cell: $1.3k, -$12k
 const usdk=v=>{const a=Math.round(Math.abs(v));return a<1000?usd0(v):(v<0?'-$':'$')+(a/1e3).toFixed(a<9950?1:0).replace(/\.0$/,'')+'k'};
 const px=v=>{const s=String(v);return s.includes('.')&&s.split('.')[1].length>2?s:v.toFixed(2)};
 const cls=v=>v>0?'pos':v<0?'neg':'dim';
 const dur=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}h ${m}m`:m?`${m}m ${x}s`:`${x}s`};
-const root=c=>String(c).toUpperCase().trim().replace(/\d*!$/,'').replace(/[FGHJKMNQUVXZ]\d{1,2}$/,'');
+// a contract as other platforms write it, in the usual code: NinjaTrader's "MNQ 03-27" and "MNQ MAR27" are MNQH7, and
+// TradingView's "CME_MINI:MNQ1!" and thinkorswim's "/MNQH27:XCME" lose their exchange. Read by market, each of them was a
+// market of its own with $1 a point
+const MON='JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC'.split(' '),mcode=(r,m,y)=>r+'FGHJKMNQUVXZ'[m]+y.slice(-1);
+const code=c=>{c=String(c).toUpperCase().trim().replace(/^\//,'').replace(/:X[A-Z]+$|\.(CME|CBOT|COMEX|NYMEX)$/,'').replace(/^[A-Z_]+:/,'').replace(/([FGHJKMNQUVXZ])20\d(\d)$/,'$1$2');
+  let m=/^([A-Z0-9]{1,4})\s+(\d\d)-(\d\d)$/.exec(c);if(m&&+m[2]>0&&+m[2]<13)return mcode(m[1],m[2]-1,m[3]);
+  m=/^([A-Z0-9]{1,4})\s+([A-Z]{3})\s?(\d\d)$/.exec(c);return m&&MON.includes(m[2])?mcode(m[1],MON.indexOf(m[2]),m[3]):c};
+const root=c=>code(c).replace(/\d*!$/,'').replace(/[FGHJKMNQUVXZ]\d{1,2}$/,'');
+// the front month of a market on a day (NQ and ES roll a week before each quarterly expiry, GC on the 25th of the month
+// before each even month)
+const front=(r,d=new Date())=>{const y=d.getFullYear(),m=d.getMonth();let cm;
+  if(r==='GC'){cm=m%2?m:m+1;while(d>=new Date(y,cm-1,25))cm+=2}
+  else{cm=m+(2-m%3);const roll=k=>new Date(y,k,1+(5-new Date(y,k,1).getDay()+7)%7+14-8);while(d>=roll(cm))cm+=3}
+  return r+'FGHJKMNQUVXZ'[cm%12]+(y+Math.floor(cm/12))%10};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 // net P&L: points x direction x qty x $/point, minus fee and commission
 const net=t=>r2((t.exit-t.entry)*(t.side==='Short'?-1:1)*t.qty*t.mult-t.fee-t.comm);
@@ -361,13 +375,13 @@ const PMAX=6,pid=v=>typeof v==='string'&&/^[\w-]{1,64}$/.test(v),picsOf=t=>Array
 // setup too, cleaned the same way: nothing shows it any more, but it stays with the trade (ARCHITECTURE.md 2ee)
 const TMAX=8,tg=v=>typeof v==='string'?v.replace(/\s+/g,' ').trim().slice(0,40):'',misOf=t=>Array.isArray(t.mistakes)?[...new Set(t.mistakes.map(tg).filter(Boolean))].slice(0,TMAX):[];
 const fixT=t=>({...t,...(picsOf(t).length?{pics:picsOf(t)}:{pics:undefined}),...(tg(t.setup)?{setup:tg(t.setup)}:{setup:undefined}),...(misOf(t).length?{mistakes:misOf(t)}:{mistakes:undefined}),id:sid(t.id),side:/short|sell/i.test(String(t.side))?'Short':'Long',account:String(t.account??''),contract:String(t.contract??''),note:String(t.note??''),
-  qty:fin(t.qty,1),mult:fin(t.mult,SPEC[root(t.contract??'')]||1),fee:fin(t.fee,0),comm:fin(t.comm,0),open:fin(t.open,t.close)});
+  qty:fin(t.qty,1),fill:t.fill>1&&t.fill<1e4?Math.round(t.fill):undefined,mult:fin(t.mult,SPEC[root(t.contract??'')]||1),fee:fin(t.fee,0),comm:fin(t.comm,0),open:fin(t.open,t.close)});
 const fixP=p=>({...p,focus:String(p.focus??''),rule:String(p.rule??''),short:String(p.short??''),why:String(p.why??''),loss:+p.loss>0?+p.loss:null,ticks:isO(p.ticks)?p.ticks:{}});
 let S=load();
 const U={acct:'all',stat:'all',range:'all',page:0,month:null,x:{}};   // x: cross-filters set by clicking a card (dres, hour, wd, inst, side)
 // the account the page is about, 'all' or a name (ARCHITECTURE.md 2nn): picked on the Today card and remembered on this
 // device, since iOS closes the app in the background and a sync reloads the page
-const AK='isx.journal.acct',pickA=a=>{U.acct=a;try{if(a==='all')localStorage.removeItem(AK);else localStorage.setItem(AK,a)}catch(e){}};
+const AK='isx.journal.acct',pickA=a=>{U.acct=a;try{if(a==='all')localStorage.removeItem(AK);else localStorage.setItem(AK,a)}catch(e){}UI.replan()};
 try{U.acct=localStorage.getItem(AK)||'all'}catch(e){}
 // its trades (an account whose last trade is gone counts as all of them)
 const mine=()=>{const T=U.acct==='all'?[]:S.trades.filter(t=>t.account===U.acct);return T.length?T:S.trades};
@@ -379,9 +393,27 @@ function load(){
 function state(s){const roll=s.roll==null?18:+s.roll;
   return {trades:(Array.isArray(s.trades)?s.trades:[]).map(numT).filter(okT).map(fixT),notes:keep(s.notes,v=>typeof v==='string'),roll:Number.isInteger(roll)&&roll>=0&&roll<=23?roll:18,
     plans:Object.fromEntries(Object.entries(keep(s.plans,isO)).map(([d,p])=>[d,fixP(p)])),reviews:keep(s.reviews,v=>typeof v==='number'),maxLoss:+s.maxLoss>0?+s.maxLoss:null}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));UI.replan()}catch(e){toast('Storage write failed — take a backup')}}
+// an order filled in parts can leave two trades the same in everything (the CSV import keeps them both). Sync takes entries
+// equal in all but id and note for one entry made on two devices, and made one trade of them: so the second part carries
+// fill 2, the third 3, the same numbers on every device that imports the file. True when it numbered any
+function twins(T){const G=new Map();let any=false;
+  for(const t of T){const k=[t.account,t.contract,t.side,t.qty,t.entry,t.exit,t.open,t.close,t.mult,t.fee,t.comm].join('|'),g=G.get(k);g?g.push(t):G.set(k,[t])}
+  for(const g of G.values())if(g.length>1){const has=new Set(g.map(t=>t.fill||1)),free=()=>{let n=2;while(has.has(n))n++;has.add(n);return n},one=new Set();
+    for(const t of g){const n=t.fill||1;if(one.has(n)){t.fill=free();any=true}else one.add(n)}}
+  return any}
+function save(){twins(S.trades);try{localStorage.setItem(KEY,JSON.stringify(S));UI.replan()}catch(e){toast('Storage write failed — take a backup')}}
 // trading day: anything at/after the roll hour belongs to the next date (Sunday 6 PM open -> Monday)
 function tday(ms){const d=new Date(ms);if(S.roll&&d.getHours()>=S.roll)d.setDate(d.getDate()+1);return ymd(d)}
+// the day the page calls today (ARCHITECTURE.md 2pp): the trading day under way. From the roll hour to midnight the day
+// that just closed stays today's, since its notes and review are what the evening is for, until the evening session has
+// a trade of its own. A day the market is shut gives way at the roll hour, as before (Sunday 6 PM is Monday's session)
+function cur(){const t=tday(Date.now()),c=ymd(new Date());return c===t||UI.market(c).shut&&!UI.market(t).shut||S.trades.some(x=>tday(x.close)===t)?t:c}
+const noon=day=>pd(day).getTime()+432e5,wday=(d,w='long')=>pd(d).toLocaleDateString('en-US',{weekday:w});
+// the first day from d on (or, k = -1, the last one up to d) that the market trades
+function open1(d,k=1){while(UI.market(d).shut)d=addd(d,k);return d}
+// the day a note is about: today's, unless the last session (today's own in the evening, Friday's at the weekend) has
+// trades and no notes yet
+function noteDay(){const c=cur(),l=open1(ymd(new Date()),-1),free=d=>!(S.notes[d]||'').trim();return l!==c&&free(c)&&free(l)&&S.trades.some(t=>tday(t.close)===l)?l:c}
 /* ---------- pictures: a trade's chart screenshots ----------
    A picture is 100-400 KB and all the trades together a few hundred, so pictures aren't kept with the trades (which
    localStorage, sync and TODAY read whole): each is in its own IndexedDB database on this device ('isx.journal.pics',
@@ -464,9 +496,9 @@ const TOAST=$('#toast');let tt;
 function toast(m){const t=TOAST;if(t.showPopover){if(t.matches(':popover-open'))t.hidePopover();(dlg.open?dlg:document.body).append(t);t.showPopover()}t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)}
 
 // skip leaves one filter out: a card that sets a filter shows everything else, with its own choice highlighted
-const res=v=>v>0?'win':v<0?'loss':'be',ohr=t=>new Date(t.open||t.close).getHours(),owd=t=>new Date(t.open||t.close).getDay();
+const res=v=>v>0?'win':v<0?'loss':'be',ohr=t=>new Date(t.open||t.close).getHours(),owd=t=>pd(t.day||tday(t.close)).getDay();   // the trading day's, as in the calendar: Sunday evening is Monday's
 function view(useRange=true,skip=''){
-  const today=tday(Date.now()),wk=s=>{const d=pd(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)}   /* trading week: Monday first */;
+  const today=cur(),wk=s=>{const d=pd(s);d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)}   /* trading week: Monday first */;
   // this week's first and last day, worked out once (asking for each trade's week, and today's again, for every trade was slow)
   const w0=wk(today),w1=(()=>{const d=pd(w0);d.setDate(d.getDate()+6);return ymd(d)})();
   const inR=d=>U.range==='all'||(U.range==='today'?d===today:U.range==='week'?d>=w0&&d<=w1:U.range==='month'?d.slice(0,7)===today.slice(0,7):U.range==='year'?d.slice(0,4)===today.slice(0,4):d===U.range);
@@ -537,10 +569,10 @@ function hrBars(H,hr,at){
   const t=H.map((v,i)=>v?i:-1).filter(i=>i>=0);let a=t.length?Math.max(0,t[0]-1):0,b=t.length?Math.min(23,t.at(-1)+1):23;
   while(b-a<5){if(a>0)a--;if(b-a<5&&b<23)b++}
   const n=b-a+1,ev=n>16?4:n>10?2:1;
-  return bars0(H.slice(a,b+1),1,i=>at(a+i))+`<div class="hl hlh" style="grid-template-columns:repeat(${n},1fr)">${H.slice(a,b+1).map((_,i)=>`<span>${i%ev?'':hr(a+i)}</span>`).join('')}</div>`;
+  return bars0(H.slice(a,b+1),1,i=>at(a+i))+`<div class="hl" style="grid-template-columns:repeat(${n},1fr)">${H.slice(a,b+1).map((_,i)=>`<span>${i%ev?'':hr(a+i)}</span>`).join('')}</div>`;
 }
 function bars0(vals,signed,at){
-  const w=600,h=160,p=6,n=vals.length;if(!n)return ND;
+  const w=600,h=160,p=6,n=vals.length;if(!vals.some(Boolean))return ND;
   const lo=Math.min(0,...vals),hi=Math.max(0,...vals),rg=hi-lo||1,step=(w-2*p)/n,bw=Math.min(180,step*.7);
   const y=v=>p+(hi-v)*(h-2*p)/rg;
   // with at(i), each bar gets a full-height column to click or hover, and dims unless it's the one chosen (m.on)
@@ -565,7 +597,7 @@ const fx=v=>v==null?'—':v.toFixed(2);
 function calendar(){
   // weeks run Monday to Sunday, so the Week column matches the Today card's trading week
   const D={};view(false).forEach(t=>{D[t.day]??={pnl:0,n:0};D[t.day].pnl+=t.pnl;D[t.day].n++});
-  const {y,m}=U.month,lead=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),rows=Math.ceil((lead+dim)/7),today=tday(Date.now());
+  const {y,m}=U.month,lead=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),rows=Math.ceil((lead+dim)/7),today=cur();
   // the day's (or week's) P&L, then how many trades made it: "$1,295 · 3 trades", or "$1.3k · 3 tr" in a phone's narrow
   // cell (.tl/.ts)
   const amt=p=>{const l=usd0(p),k=usdk(p);return l===k?l:`<span class="tl">${l}</span><span class="ts">${k}</span>`};
@@ -598,7 +630,7 @@ const LOGC=[{label:'Time (local)',get:t=>t.close,type:'time'},{label:'Account',g
 function table(T){
   const F=UI.filter('log',LOGC,()=>{U.page=0;render()}),rows=F.apply([...T].reverse());
   // newest first, a header for each day with its net P&L, 20 to a page (UI.filter(…).list)
-  const L=F.list(rows,{at:t=>t.close,cols:LOGC.length,page:U.page,per:PAGE,prev:'data-a="pp"',next:'data-a="pn"',
+  const L=F.list(rows,{at:t=>t.close,on:t=>t.day,cols:LOGC.length,page:U.page,per:PAGE,prev:'data-a="pp"',next:'data-a="pn"',
    day:D=>{const p=r2(D.reduce((s,t)=>s+t.pnl,0));return `<b class="${cls(p)}">${usd(p,1)}</b> · ${pls(D.length,'trade')}`},
    row:(t,d)=>`<tr>
    <td>${d?UI.tm(t.close):tfmt(t.close)}</td><td class="dim">${esc(t.account)}</td><td class="lm"><b>${esc(t.contract)}</b></td>
@@ -610,7 +642,7 @@ function table(T){
   U.page=L.page;   // the page shown, kept within the pages there are
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr>${LOGC.map((c,i)=>c?`<th${c.type==='num'&&!c.left?' class="r"':''}>${F.th(i)}</th>`:'<th><span class="ui-sr">Actions</span></th>').join('')}</tr></thead>
-  ${L.body||`<tbody><tr><td colspan="${LOGC.length}" class="dim">No trades in this view_</td></tr></tbody>`}</table></div>
+  ${L.body||`<tbody><tr><td colspan="${LOGC.length}" class="dim">No trades in this view</td></tr></tbody>`}</table></div>
   ${L.foot}</div>`;
 }
 
@@ -618,7 +650,7 @@ function table(T){
 function brk(T){
   const by=f=>{const G={};T.forEach(t=>{const k=f(t),g=G[k]??={n:0,w:0,pnl:0,gp:0,gl:0};g.n++;g.pnl+=t.pnl;if(t.pnl>0){g.w++;g.gp+=t.pnl}else g.gl-=t.pnl});return G};
   const hours=Array(24).fill(0),wd=Array(7).fill(0);
-  T.forEach(t=>{const d=new Date(t.open||t.close);hours[d.getHours()]+=t.pnl;wd[d.getDay()]+=t.pnl});
+  T.forEach(t=>{hours[ohr(t)]+=t.pnl;wd[owd(t)]+=t.pnl});
   return {inst:Object.entries(by(t=>root(t.contract))).sort((a,b)=>b[1].pnl-a[1].pnl),side:by(t=>t.side),hours:hours.map(r2),wd:wd.map(r2)};
 }
 // tags (ARCHITECTURE.md 2ee): what each mistake cost: the net of the trades it's on. The card leaves out its own
@@ -685,7 +717,7 @@ function render(){
   acctMenu(many?accts:[],af);
   UI.firstRun(!S.trades.length);
   // nothing in it yet: the welcome card alone, not a page of zeros under filters (UI.firstRun)
-  UI.paint($('#app'),!S.trades.length?`<div class="card empty"><p class="h">No trades logged</p><p class="dim">Add a trade, import a CSV, or load a sample: a year of trades from a profitable futures trader.</p><button class="pri" data-a="add">+ Trade</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`:`
+  UI.paint($('#app'),!S.trades.length?`<div class="card empty"><p class="h">No trades logged</p><p class="dim">Add a trade, import a CSV, or load a sample: a year of trades from a profitable futures trader.</p><button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`:`
 <section class="g g4">
  <div class="card"><p class="h">Wins</p><div class="k">Trades</div><div class="big">${nw}</div>
   ${gauge([[nw?sw.w/nw:0,'sg','stat:win',`Wins: ${sw.w}`],[nw?sw.be/nw:0,'sd','stat:be',`Breakeven: ${sw.be}`],[nw?sw.l/nw:0,'sr','stat:loss',`Losses: ${sw.l}`]],nw?Math.round(sw.wr)+'%':'—','won')}
@@ -696,7 +728,7 @@ function render(){
  <div class="card"><p class="h">Profit factor</p><div class="k">Factor</div><div class="big">${pfW}</div>
   ${gauge([[gs?sw.gp/gs:0,'sg','stat:win',`Profits: ${usd(sw.gp)}`],[gs?sw.gl/gs:0,'sr','stat:loss',`Losses: ${usd(sw.gl)}`]],gs?ringNet(sw.gp-sw.gl):'—','net')}
   ${lg('bgp','Profits',usd(sw.gp),'','stat:win')}${lg('bgn','Losses',usd(sw.gl),'','stat:loss')}${lg('bgd','Net',`<span class="${cls(sw.tot)}">${usd(sw.tot)}</span>`)}</div>
- <div class="card"><p class="h">Avg win/loss</p><div class="k">Average</div><div class="big ${cls(sw.aw-sw.al)}">${usd(sw.aw-sw.al)}</div>
+ <div class="card"><p class="h">Avg win/loss</p><div class="k">Win ÷ loss</div><div class="big ${cls(sw.aw-sw.al)}">${sw.al?(sw.aw/sw.al).toFixed(2):sw.aw?'&infin;':'—'}</div>
   ${ev('Win',`<span class="pos">${usd(sw.aw,1)}</span>`,0,'','stat:win')}<div class="hb"><i class="bgp" style="width:${(sw.aw/mx*100).toFixed(1)}%"></i></div>
   ${ev('Loss',`<span class="neg">${usd(-sw.al)}</span>`,0,'','stat:loss')}<div class="hb"><i class="bgn" style="width:${(sw.al/mx*100).toFixed(1)}%"></i></div>
   <div class="ev rule"><span class="dim">Expectancy / trade</span><b class="${cls(sw.exp)}">${usd(sw.exp)}</b></div></div>
@@ -721,7 +753,7 @@ function render(){
 </section>
 <section class="g g3">
  <div class="card"><p class="h">Score</p><div class="k">Composite 0–100</div><div class="big amb">${n?s.score:'—'}</div>${radar(s.axes,[`Payoff (avg win ÷ avg loss): ${s.al?(s.aw/s.al).toFixed(2):'—'} · ${Math.round(s.axes[0])}/100`,`Win rate: ${n?s.wr.toFixed(1)+'%':'—'} · ${Math.round(s.axes[1])}/100`,`Profit factor: ${pfT} · ${Math.round(s.axes[2])}/100`])}</div>
- <div class="card"><p class="h">Volume</p><div class="k">Trades / day</div><div class="big">${n}</div>${bars(s.vol,0,dayAt(s.dk,s.vol,v=>{const r=Math.round(v*10)/10;return `${r} trade${r===1?'':'s'}`}))}</div>
+ <div class="card"><p class="h">Volume</p><div class="k">Trades a day, on average</div><div class="big">${s.dk.length?+(n/s.dk.length).toFixed(1):0}</div>${bars(s.vol,0,dayAt(s.dk,s.vol,v=>{const r=Math.round(v*10)/10;return `${r} trade${r===1?'':'s'}`}))}</div>
  <div class="card"><p class="h">Drawdown</p><div class="k">Max drawdown</div><div class="big ${cls(-s.mdd)}">${usd(-s.mdd)}</div>${line(s.under,'cr',tradeAt(T,s.under))}</div>
 </section>
 ${(()=>{const B=brk(view(true,'hour')),BW=brk(view(true,'wd')),BI=brk(view(true,'inst')),BS=brk(view(true,'side')),best=a=>{const i=a.indexOf(Math.max(...a));return Math.max(...a)>0?i:null},worst=a=>{const i=a.indexOf(Math.min(...a));return Math.min(...a)<0?i:null};
@@ -760,19 +792,22 @@ function tradeForm(t,from){
   const rt=most(L20.map(x=>root(x.contract))),same=L20.filter(x=>root(x.contract)===rt),ref=same.at(-1)||last;
   // "Log again" (from): the market, side, size, account and costs of that trade, for new prices and times now
   // ($ per point from the market, as for any new trade: an imported 1 isn't carried over)
-  const d=t||(from?{account:from.account,contract:from.contract,side:from.side,qty:from.qty,entry:'',exit:'',open:now-60000,close:now,mult:'',fee:from.fee??0,comm:from.comm??0,note:''}:
-    {account:last.account||'',contract:ref.contract||'NQ',side:'Long',qty:most(same.map(x=>x.qty))||1,entry:'',exit:'',open:now-60000,close:now,mult:'',fee:ref.fee??0,comm:ref.comm??0,note:''});
+  // the costs are that trade's for each contract, times the size (they were its total: 5 contracts' fees on 1)
+  const src=from||ref,cost=(k,q)=>r2((src[k]||0)/(src.qty>0?src.qty:1)*(q>0?q:0)),q0=from?from.qty:most(same.map(x=>x.qty))||1;
+  const d=t||{...(from?{account:from.account,contract:from.contract,side:from.side}:{account:last.account||'',contract:ref.contract||front('NQ'),side:'Long'}),
+    qty:q0,entry:'',exit:'',open:now-60000,close:now,mult:'',fee:cost('fee',q0),comm:cost('comm',q0),note:''};
   // $ per point: the standard one, else what I used last for that market. 1 is what an import puts in for a market it
   // doesn't know, so it isn't remembered: the field stays blank until I enter the real value
   const MU={};R.forEach(x=>{if(x.mult>0&&x.mult!==1)MU[root(x.contract)]=x.mult});
   // what you type for a new trade is the entry and the exit: they come first (the cursor in Entry), in pairs that share
   // a row even on a phone, and the costs that carry over from the last trade fold into one line that opens to edit
   // (it opens by itself when $ per point is unknown, or when a field in it needs fixing)
-  dlg.innerHTML=`<form id="tf"><h3>${t?'Edit':'New'} trade</h3>
+  // (an existing trade opens on its title, not in Entry, which brought the keyboard up over it on a phone)
+  dlg.innerHTML=`<form id="tf"><h3${t?' tabindex="-1" autofocus':''}>${t?'Edit':'New'} trade</h3>
   <div class="fgrid tf2">
-   <label>Entry<input name="entry" type="text" inputmode="decimal" autocomplete="off" step="any" required value="${d.entry}"${t?'':' autofocus'}></label>
-   <label>Exit<input name="exit" type="text" inputmode="decimal" autocomplete="off" step="any" required value="${d.exit}"></label>
-   <label>Contract<input name="contract" required value="${esc(d.contract)}" placeholder="NQZ6"></label>
+   <label>Entry<input name="entry" type="text" data-big inputmode="decimal" autocomplete="off" step="any" required value="${d.entry}"${t?'':' autofocus'}></label>
+   <label>Exit<input name="exit" type="text" data-big inputmode="decimal" autocomplete="off" step="any" required value="${d.exit}"></label>
+   <label>Contract<input name="contract" required value="${esc(d.contract)}" placeholder="${front('NQ')}"></label>
    <label>Side<select name="side"><option${d.side==='Long'?' selected':''}>Long</option><option${d.side==='Short'?' selected':''}>Short</option></select></label>
    <label>Qty<input name="qty" type="number" inputmode="numeric" min="1" step="1" required value="${d.qty}"></label>
    <label>Account<input name="account" list="accts" required value="${esc(d.account)}"></label>
@@ -792,13 +827,17 @@ function tradeForm(t,from){
   <div class="tpics" id="tpics"></div>
   <datalist id="accts">${[...new Set(S.trades.map(x=>x.account))].map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
   ${t?`<button type="button" class="ui-del" data-a="fdel" data-v="${esc(t.id)}">Delete trade</button>`:''}<div class="fa2"><span id="pv"></span><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
-  const f=$('#tf'),e=f.elements;let touched=!!t;
-  const read=()=>({account:e.account.value.trim(),contract:e.contract.value.trim().toUpperCase(),side:e.side.value,qty:+e.qty.value,entry:+e.entry.value,exit:+e.exit.value,
+  const f=$('#tf'),e=f.elements,rt0=t&&root(t.contract),paid=new Set();let touched=false;
+  const read=()=>({account:e.account.value.trim(),contract:code(e.contract.value),side:e.side.value,qty:+e.qty.value,entry:+e.entry.value,exit:+e.exit.value,
     open:new Date(e.open.value).getTime(),close:new Date(e.close.value).getTime(),mult:+e.mult.value,fee:+e.fee.value||0,comm:+e.comm.value||0,note:e.note.value.trim(),
     mistakes:[...new Set([...f.querySelectorAll('[name=mis]:checked')].map(x=>tg(x.value)).concat(tg(e.mx.value)).filter(Boolean))].slice(0,TMAX)});
   const sync=ev=>{
     if(ev&&ev.target.name==='mult')touched=true;
-    if(!touched)e.mult.value=SPEC[root(e.contract.value)]??MU[root(e.contract.value)]??'';
+    // $ per point goes with the market: a trade edited keeps its own until its market changes (NQ's $20 stayed on an MNQ)
+    const rt=root(e.contract.value);if(!touched)e.mult.value=rt===rt0?t.mult:SPEC[rt]??MU[rt]??'';
+    // a new trade's costs go with its size, until they're typed
+    if(ev&&/^(fee|comm)$/.test(ev.target.name))paid.add(ev.target.name);
+    if(ev&&ev.target.name==='qty'&&!t)for(const k of ['fee','comm'])if(!paid.has(k))e[k].value=cost(k,+e.qty.value);
     const v=read(),ok=e.entry.value!==''&&e.exit.value!==''&&v.mult>0&&v.qty>0;
     // the costs line: what's in it, or what it still needs (then it's open)
     $('#tcs').textContent=v.mult>0?`${usd(v.mult)} a point · ${usd(v.fee+v.comm)} fees`:'$ per point needed';
@@ -846,10 +885,21 @@ function tradeForm(t,from){
   dlg.showModal();
 }
 function noteForm(day){
-  dlg.innerHTML=`<form id="nf"><h3>Notes · ${dlabel(day)}</h3><textarea name="n" rows="10" placeholder="Plan. Execution. What to repeat. What to cut.">${esc(S.notes[day]||'')}</textarea>
+  const typed={},last=[pmDay(),cur()].sort()[1],c=cur();
+  // the day before or after: one the market is shut only when it's today, or has trades or a note
+  const step=(d,k)=>{do d=addd(d,k);while(UI.market(d).shut&&d!==c&&!S.notes[d]&&!S.trades.some(t=>tday(t.close)===d));return d};
+  const draw=()=>{const T=S.trades.filter(t=>tday(t.close)===day),v=r2(T.reduce((a,t)=>a+net(t),0));
+    dlg.innerHTML=`<form id="nf"><div class="rvh"><h3>Notes · ${dlabel(day)}</h3><button type="button" data-nd="-1" aria-label="The day before">&lt;</button><button type="button" data-nd="1" aria-label="The day after"${day>=last?' disabled':''}>&gt;</button></div>
+  <p class="nfr">${wday(day)}${T.length?` · ${pls(T.length,'trade')} · <b class="${cls(v)}">${usd(v,1)}</b>`:UI.market(day).shut?` · ${(UI.market(day).name||'weekend').replace(/^W/,'w')}, markets closed`:' · no trades'}</p>
+  <textarea name="n" rows="10" aria-label="Notes for ${dlabel(day)}" placeholder="Plan. Execution. What to repeat. What to cut.">${esc(typed[day]??S.notes[day]??'')}</textarea>
   <div class="fa2"><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
-  $('#nf').addEventListener('submit',ev=>{ev.preventDefault();const v=ev.target.elements.n.value.trim();if(v)S.notes[day]=v;else delete S.notes[day];save();dlg.close();render()});
-  dlg.showModal();
+    const f=$('#nf'),read=()=>{typed[day]=f.elements.n.value};
+    f.addEventListener('click',ev=>{const b=ev.target.closest('[data-nd]');if(b){read();day=step(day,+b.dataset.nd);draw();dlg.querySelector(`[data-nd="${b.dataset.nd}"]:not(:disabled)`)?.focus()}});
+    // every day written in goes in together; Cancel leaves them all as they were
+    f.addEventListener('submit',ev=>{ev.preventDefault();read();
+      for(const d in typed){const v=typed[d].trim();if(v)S.notes[d]=v;else delete S.notes[d]}
+      save();dlg.close();render();toast('Notes saved')})};
+  draw();if(!dlg.open)dlg.showModal();
 }
 
 /* ---------- import / export ---------- */
@@ -863,20 +913,23 @@ function parseCSV(txt){
     else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;end()}else f+=c}
   end();return rows;
 }
-const num=s=>parseFloat(String(s).replace(/[$,+\s]/g,''));
+// "$1,250.50", and a cost in brackets, "($1.04)", as a broker writes a minus
+const num=s=>{s=String(s).replace(/\u2212/g,'-');const v=parseFloat(s.replace(/[$,+\s()]/g,''));return s.includes('(')?-v:v};
 // ISO, "2026-10-08 00:01:06", or US "10/08/2026 00:01:06" (Tradovate), all read as local time (a bare "2026-10-08"
 // too: Date.parse reads that one as UTC, the evening before in the US)
 const ts=s=>{
-  const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T](\d{1,2}):(\d\d)(?::(\d\d))?\s*(AM|PM)?$/i.exec(s.trim());
-  if(m){let h=+m[4];if(m[7])h=h%12+(/pm/i.test(m[7])?12:0);return new Date(+m[3],m[1]-1,+m[2],h,+m[5],+(m[6]||0)).getTime()}
+  const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d\d)[ T,]+(\d{1,2}):(\d\d)(?::(\d\d)(?:\.\d+)?)?\s*(AM|PM)?$/i.exec(s.trim());
+  if(m){let h=+m[4];if(m[7])h=h%12+(/pm/i.test(m[7])?12:0);return new Date(+m[3]+(m[3].length<3?2000:0),m[1]-1,+m[2],h,+m[5],+(m[6]||0)).getTime()}
   return Date.parse(/^\d{4}-\d\d-\d\d$/.test(s)?s+'T00:00':/^\d{4}-\d\d-\d\d \d/.test(s)?s.replace(' ','T'):s);
 };
 const secs=s=>{if(!s)return 0;if(/^[\d.]+$/.test(s))return +s;let x=0;s.replace(/([\d.]+)\s*([hms])/gi,(_,v,u)=>{x+=v*{h:3600,m:60,s:1}[u.toLowerCase()]});return x};
 async function importCSV(txt){
   const rows=parseCSV(txt.replace(/^\uFEFF/,''));if(rows.length<2)return toast('No rows found');
-  const H=rows[0].map(h=>h.trim().toLowerCase()),c={};
-  for(const k in ALIAS)c[k]=H.findIndex(h=>ALIAS[k].includes(h));
-  // Tradovate "Performance" export: one row per round trip as a buy and a sell, no side column.
+  const H=rows[0].map(h=>h.trim().toLowerCase().replace(/[\s._]+/g,'')),c={};
+  for(const k in ALIAS)c[k]=H.indexOf(ALIAS[k].find(a=>H.includes(a)));
+  // every fee column counts (NinjaTrader has one each for the clearing house, the exchange and the NFA)
+  const FC=H.flatMap((h,i)=>/fees?$/.test(h)?[i]:[]);
+  // Tradovate's "Performance" and "Position History" exports: one row per round trip as a buy and a sell, no side column.
   // Whichever fill came first is the entry: bought first = long, sold first = short.
   const P=['buyprice','sellprice','boughttimestamp','soldtimestamp'].map(h=>H.indexOf(h)),perf=P.every(i=>i>=0);
   const miss=['close','contract','entry','exit'].filter(k=>c[k]<0&&!(perf&&k!=='contract'));
@@ -888,37 +941,48 @@ async function importCSV(txt){
     if(v===null)return;acct=v||'DEFAULT'}
   // a row is a duplicate of a trade already here (times to the second: my CSV export drops the milliseconds). Each one
   // here cancels one row, so a fill split in two at the same price and second still comes in as two trades
-  const key=t=>[Math.floor(t.close/1000),t.account,t.contract,t.side,t.qty,t.entry,t.exit].join('|'),had={},unk=new Set();
+  const key=t=>[Math.floor(t.close/1000),t.account,code(t.contract),t.side,t.qty,t.entry,t.exit].join('|'),had={},unk=new Set();
   S.trades.forEach(t=>{const k=key(t);had[k]=(had[k]||0)+1});
-  let add=0,skip=0,last=0;const to=new Set();   // the accounts the new trades are in
+  let add=0,skip=0,bad=0,last=0;const to=new Set();   // the accounts the new trades are in
   rows.slice(1).forEach(r=>{
     const g=k=>c[k]<0?'':(r[c[k]]||'').trim();
-    const contract=g('contract').toUpperCase();let close,entry,exit,op,side;
+    // a time alone belongs to the row's date column
+    const at=k=>{const v=g(k);return ts(/^\d{1,2}:\d\d/.test(v)&&g('date')?g('date')+' '+v:v)};
+    const contract=code(g('contract'));let close,entry,exit,op,side;
     if(perf){
       const[bp,sp,bt,st]=P.map(i=>(r[i]||'').trim()),b=ts(bt),s=ts(st),short=s<b;
       side=short?'Short':'Long';entry=num(short?sp:bp);exit=num(short?bp:sp);op=Math.min(b,s);close=Math.max(b,s);
-    }else{close=ts(g('close'));entry=num(g('entry'));exit=num(g('exit'));op=ts(g('open'));side=/short|sell/i.test(g('side'))?'Short':'Long'}
-    if(!isFinite(close)||!isFinite(entry)||!isFinite(exit)||!contract){skip++;return}
+    }else{close=at('close');entry=num(g('entry'));exit=num(g('exit'));op=at('open');side=/short|sell/i.test(g('side'))?'Short':'Long'}
+    if(!isFinite(close)||!isFinite(entry)||!isFinite(exit)||!contract){bad++;return}
     const m=num(g('mult')),sp=SPEC[root(contract)];
     if(!(m>0)&&!sp)unk.add(root(contract));
     const t={id:uid(),account:g('account')||acct,contract,side,qty:Math.abs(num(g('qty')))||1,entry,exit,
-      open:isFinite(op)?op:close-secs(g('dur'))*1000,close,mult:m>0?m:sp||1,fee:Math.abs(num(g('fee')))||0,comm:Math.abs(num(g('comm')))||0,note:g('note'),
+      open:isFinite(op)?op:close-secs(g('dur'))*1000,close,mult:m>0?m:sp||1,fee:r2(FC.reduce((a,i)=>a+(Math.abs(num(r[i]||''))||0),0)),comm:Math.abs(num(g('comm')))||0,note:g('note'),
       setup:tg(g('setup')),mistakes:[...new Set(g('mistakes').split(/[;|]/).map(tg).filter(Boolean))].slice(0,TMAX)};untag(t);
     if(had[key(t)]>0){had[key(t)]--;skip++;return}
     S.trades.push(t);add++;last=Math.max(last,close);to.add(t.account);
   });
   // new trades outside the account on the card: it goes to theirs, or to all accounts when they are in several
   if(add){if(U.acct!=='all'&&(to.size>1||!to.has(U.acct)))pickA(to.size>1?'all':[...to][0]);save();setMonth(last);render()}
-  toast(`Imported ${add} · skipped ${skip}`+(unk.size?` · set $/point for ${[...unk].join(', ')}`:''));
+  // what was left out, and why: one already here, or a row whose date, price or contract can't be read
+  toast((add?`Imported ${pls(add,'trade')}`:'Nothing new to import')+(skip?` · ${skip} already here`:'')+(bad?` · ${pls(bad,'row')} couldn't be read`:'')+(unk.size?` · set $/point for ${[...unk].join(', ')}`:''));
 }
 function exportCSV(){
-  const T=view();if(!T.length)return toast('Nothing to export');
+  const on=new Set(UI.filter('log',LOGC,()=>{U.page=0;render()}).apply(view()).map(t=>t.id)),T=view().filter(t=>on.has(t.id));if(!T.length)return toast('Nothing to export');
   const q=v=>{v=String(v??'');return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
   const su=T.some(t=>t.setup);   // the setup column only when a trade here still has one (2ee)
   const rows=[['closed','opened','account','contract','side','qty','entry','exit','multiplier','fee','comm','pnl_net','note',...(su?['setup']:[]),'mistakes'],
     ...T.map(t=>[dtl(t.close),dtl(t.open),t.account,t.contract,t.side,t.qty,t.entry,t.exit,t.mult,t.fee,t.comm,t.pnl,t.note||'',...(su?[t.setup||'']:[]),(t.mistakes||[]).join('; ')])];
   dl(`journal-${ymd(new Date())}.csv`,rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv');
 }
+// the sample's day notes, by the tone of the day; SNEW, the one from its turnaround day. Taking the sample out again
+// (UI.sampled) takes the notes that still read exactly like these
+const SDAY={big:['Patient morning. Waited for the opening range to break and let the winner run.','A+ setup on the open, sized right, walked away green.','Best kind of day: clean trades and done before lunch.'],
+  up:['Green day. Followed the plan, nothing forced.','Took only the setups I wrote down. Small but clean.','Choppy open; one good trade after it settled.'],
+  flat:['Nothing moved. Fine to stay flat.','Low volume, kept it small.'],
+  down:['Two stops in chop. Hit my max loss and closed the platform.','Red day, but the losses were planned ones. Same process tomorrow.','Stopped out on the data release. Check the calendar before the open.'],
+  tilt:['Overtraded after the first stop. The revenge trades cost more than the setup.','Moved my stop and turned 1R into 2R. Never widen it.','Down early and kept clicking. Walk away after two losses.']};
+const SNEW='New rule from today: two losses or $1,400 down and I\'m done for the day. No exceptions.';
 function sample(){
   /* A year of a profitable trader on full-size futures: NQ, ES and GC, in the front month of the day (NQ and ES roll a
      week before each quarterly expiry, GC on the 25th of the month before each even month), so the contracts change
@@ -935,22 +999,8 @@ function sample(){
      days: the same trades every time, only the dates move with today. */
   const mk=s=>()=>((s=Math.imul(s^s>>>15,2246822507)^Math.imul(s^s>>>13,3266489909),(s^=s>>>16)>>>0)/4294967296);
   const rnd=mk(20261029),pr=mk(28),pick=a=>a[Math.floor(rnd()*a.length)],gs=r=>Math.sqrt(-2*Math.log(1-r()))*Math.cos(2*Math.PI*r());
-  // US market holidays: New Year, Good Friday and Christmas, when futures are shut, then the ones they trade a short
-  // session on: MLK, Presidents, Memorial, Juneteenth, Independence, Labor, Thanksgiving (shut: the first three alone)
-  const hol=(d,shut)=>{
-    const y=d.getFullYear(),m=d.getMonth(),dd=d.getDate(),nth=(mo,w,n)=>1+(w-new Date(y,mo,1).getDay()+7)%7+7*(n-1);
-    const obs=(mo,day)=>{const x=new Date(y,mo,day),w=x.getDay();x.setDate(day+(w===6?-1:w===0?1:0));return x.getMonth()===m&&x.getDate()===dd};
-    // Easter (anonymous Gregorian algorithm); Good Friday is two days before
-    const a=y%19,b=Math.floor(y/100),c=y%100,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-Math.floor(b/4)-g+15)%30;
-    const l=(32+2*(b%4)+2*Math.floor(c/4)-h-c%4)%7,q=Math.floor((a+11*h+22*l)/451),gf=new Date(y,Math.floor((h+l-7*q+114)/31)-1,(h+l-7*q+114)%31-1);
-    const mem=new Date(y,5,0);mem.setDate(mem.getDate()-(mem.getDay()+6)%7);
-    return (m===0&&(dd===1||dd===2&&d.getDay()===1))||(m===gf.getMonth()&&dd===gf.getDate())||obs(11,25)||!shut&&((m===0&&dd===nth(0,1,3))||(m===1&&dd===nth(1,1,3))
-      ||(m===4&&dd===mem.getDate())||obs(5,19)||obs(6,4)||(m===8&&dd===nth(8,1,1))||(m===10&&dd===nth(10,4,4)));
-  };
-  const front=(r,d)=>{const y=d.getFullYear(),m=d.getMonth();let cm;
-    if(r==='GC'){cm=m%2?m:m+1;while(d>=new Date(y,cm-1,25))cm+=2}
-    else{cm=m+(2-m%3);const roll=k=>new Date(y,k,1+(5-new Date(y,k,1).getDay()+7)%7+14-8);while(d>=roll(cm))cm+=3}
-    return r+'FGHJKMNQUVXZ'[cm%12]+(y+Math.floor(cm/12))%10};
+  // the days US futures don't trade, and (except for today) the ones they trade half a day (UI.market)
+  const hol=(d,shut)=>{const m=UI.market(ymd(d));return m.shut||!shut&&m.short};
   // [point value, tick, stop range in points, price today, daily drift, daily volatility]
   const C={NQ:[20,.25,[12,20],24800,.0006,.013],ES:[50,.25,[5,8],6750,.0005,.01],GC:[100,.1,[2.5,4],4150,.0007,.011]};
   const fix=(v,tk)=>+(Math.round(v/tk)*tk).toFixed(tk<.25?1:2);
@@ -969,11 +1019,6 @@ function sample(){
     L:['Stopped out, plan followed','Valid setup, just didn\'t work'],Le:['Cut it before the stop: setup was gone'],Ls:['Slipped past the stop on the news spike'],
     Lt:['Chased the entry: rule break','Revenge trade after the stop','Moved my stop. Never widen it','Fought the trend, should have waited'],
     B:['Moved stop to breakeven, got tagged','Scratched before the news']};
-  const DAY={big:['Patient morning. Waited for the opening range to break and let the winner run.','A+ setup on the open, sized right, walked away green.','Best kind of day: clean trades and done before lunch.'],
-    up:['Green day. Followed the plan, nothing forced.','Took only the setups I wrote down. Small but clean.','Choppy open; one good trade after it settled.'],
-    flat:['Nothing moved. Fine to stay flat.','Low volume, kept it small.'],
-    down:['Two stops in chop. Hit my max loss and closed the platform.','Red day, but the losses were planned ones. Same process tomorrow.','Stopped out on the data release. Check the calendar before the open.'],
-    tilt:['Overtraded after the first stop. The revenge trades cost more than the setup.','Moved my stop and turned 1R into 2R. Never widen it.','Down early and kept clicking. Walk away after two losses.']};
   const ACCT='LIVE-6513891';   // a broker's live account number, as an import would name it
   const G=[];   // the trades with what made them: day, market, stop, tick, side, kind
   days.forEach((d,i)=>{
@@ -996,7 +1041,7 @@ function sample(){
         if(kind==='Lt')broke=true}
       const move=res==='B'?(r==='NQ'?tick:0):R*stop,exit=fix(entry+(long?move:-move),tick);
       const held=(res==='W'?6+R*9+rnd()*20:res==='L'?2+rnd()*16:3+rnd()*12)*60e3,open=t.getTime(),close=open+Math.round(held);
-      const tr={id:uid(),account:ACCT,contract:front(r,d),side:long?'Long':'Short',qty,entry,exit,open,close,mult,fee:2.5*qty,comm:2.5*qty,note:rnd()<.16?pick(NOTE[kind]):''};
+      const tr={id:'smp'+uid(),account:ACCT,contract:front(r,d),side:long?'Long':'Short',qty,entry,exit,open,close,mult,fee:2.5*qty,comm:2.5*qty,note:rnd()<.16?pick(NOTE[kind]):''};
       S.trades.push(tr);G.push({x:tr,i,r,st:stop,tk:tick,lg:long,k:kind});
       const pnl=(exit-entry)*(long?1:-1)*qty*mult-5*qty;dayP+=pnl;if(pnl<0)losses++;
       // the daily stop (two losses or -$1,400, which is -$700 here: each trade gets one contract more below; a big green
@@ -1017,9 +1062,9 @@ function sample(){
     }
     // a note on about a quarter of the days, in the tone of the day; the turnaround day says what changed
     const k=ymd(d);
-    if(i&&f>=.42&&(i-1)/N<.42)S.notes[k]??='New rule from today: two losses or $1,400 down and I\'m done for the day. No exceptions.';
+    if(i&&f>=.42&&(i-1)/N<.42)S.notes[k]??=SNEW;
     // (drawn even when the day has a note already, which stays: a draw skipped would change every day after it)
-    else if(rnd()<.28){const n=pick(broke||tilt&&dayP<-600?DAY.tilt:dayP>=900?DAY.big:dayP>0?DAY.up:dayP>-100?DAY.flat:DAY.down);S.notes[k]??=n}
+    else if(rnd()<.28){const n=pick(broke||tilt&&dayP<-600?SDAY.tilt:dayP>=900?SDAY.big:dayP>0?SDAY.up:dayP>-100?SDAY.flat:SDAY.down);S.notes[k]??=n}
   });
   // pin the headline numbers: a 63.0% win rate, a net of $125,000.00 and a profit factor of 1.90. The draw lands close to
   // the win rate; trades without a note take up the rest: a spare scratch goes, a scratch becomes a 1R win (or an early
@@ -1066,6 +1111,14 @@ async function samplePics(acct){
   if(gen!==picGen)return;
   const by=new Map(S.trades.map(t=>[t.id,t]));recs.forEach(([id,r])=>{const t=by.get(id);if(t)t.pics=[r.id]});save();render();
 }
+// the sample taken out again (UI.sampled, ARCHITECTURE.md 2oo): its trades and the day notes that came with it. Trades,
+// notes, plans and reviews of my own stay; its pictures go with the next clean-up (picGC). Returns the way back
+UI.sampled({app:'journal',what:['trade','trades'],also:'its day notes',close:()=>dlg.close(),take(){
+  const x=UI.sampleIn('journal',S.trades),mine=new Set([...Object.values(SDAY).flat(),SNEW]),T=S.trades.filter(t=>x.ids.has(t.id)),N=Object.entries(S.notes).filter(([,v])=>mine.has(v)),was=U.acct;
+  picGen++;S.trades=S.trades.filter(t=>!x.ids.has(t.id));N.forEach(([d])=>delete S.notes[d]);
+  if(was!=='all'&&!S.trades.some(t=>t.account===was))pickA('all');U.range='all';U.page=0;U.x={};save();boot();
+  return()=>{const has=new Set(S.trades.map(t=>t.id));S.trades=[...T.filter(t=>!has.has(t.id)),...S.trades];S.notes={...Object.fromEntries(N),...S.notes};if(was!==U.acct)pickA(was);save();boot()};
+}});
 // a sample trade's chart: one-minute bars (five or fifteen for a longer trade) from a while before it opened to a little
 // after it closed, a 20-bar EMA, the entry and the exit marked, and the price path running through both
 // the palette's colours as the canvas takes them (ui.css; ARCHITECTURE.md 2c): the chart is drawn in the appearance in use
@@ -1125,19 +1178,25 @@ function chartPic(t){
    Plain sentences first, then the trades in order, what went well, what to look at, and questions to answer. */
 // what the review checks in one day's trades (in close order); an = my usual trades a day. The pre-market plan runs
 // it over my past days to find the weak spots its focus rule rotates through
+// a run of losses worth a word: longer than chance makes of that many trades. Sixty-five with half of them losers have
+// a run of five or six on most days, so "three in a row" was said every day
+const longRun=n=>Math.max(3,Math.floor(Math.log2(n||1)*1.25)+1);
+// one held clearly longer than the other: by a fifth or more, and far enough apart to show in whole minutes ("2 min vs
+// 2 min" is what two scalps of a minute and a half round to)
+const minT=v=>v<1?'under a minute':Math.round(v)+' min',longer=(a,b)=>a!=null&&b!=null&&a>=b*1.2&&minT(a)!==minT(b);
 function dayLook(T,an){
   const mins=t=>(t.close-t.open)/6e4,avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,n=T.length,pnl=r2(T.reduce((a,t)=>a+t.pnl,0));
   let run=0,peak=-Infinity,pk=0,low=Infinity,ls=0,lsMax=0;
   T.forEach((t,i)=>{run=r2(run+t.pnl);if(run>peak){peak=run;pk=i+1}low=Math.min(low,run);ls=t.pnl<0?ls+1:0;lsMax=Math.max(lsMax,ls)});
   const gave=n>1&&peak>0?r2(peak-pnl):0;
-  return {pnl,peak,pk,low,lsMax,gave,gaveBig:gave>=Math.max(100,peak*.25),hw:avg(T.filter(t=>t.pnl>0).map(mins)),hl:avg(T.filter(t=>t.pnl<0).map(mins)),
+  return {pnl,peak,pk,low,lsMax,lsLong:lsMax>=longRun(n),gave,gaveBig:gave>=Math.max(100,peak*.25),hw:avg(T.filter(t=>t.pnl>0).map(mins)),hl:avg(T.filter(t=>t.pnl<0).map(mins)),
     fast:T.filter((t,i)=>i&&T.slice(0,i).some(x=>x.pnl<0&&t.open>=x.close&&t.open-x.close<=5*6e4)),over:an!=null&&an>=2&&n>=an*1.5};
 }
 // the trade on which a day's running P&L first reached the max loss (-1: it never did)
 const hitAt=(T,loss)=>{let run=0;return loss>0?T.findIndex(t=>(run=r2(run+t.pnl))<=-loss):-1};
 function rvDays(){const D=new Set();S.trades.forEach(t=>{if(U.acct==='all'||t.account===U.acct)D.add(tday(t.close))});return [...D].sort()}
 function rvDefault(){
-  const D=rvDays(),t=tday(Date.now());
+  const D=rvDays(),t=cur();
   return /^\d{4}-/.test(U.range)&&D.includes(U.range)?U.range:D.includes(t)?t:D.filter(d=>d<=t).at(-1)||D.at(-1);
 }
 function review(day){
@@ -1166,8 +1225,10 @@ function review(day){
   const prev=Object.keys(D).filter(k=>k<day).sort().slice(-20),ap=avg(prev.map(k=>D[k].p)),an=avg(prev.map(k=>D[k].n));
   const ws=(d=>{d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)})(pd(day)),wk=Object.keys(D).filter(k=>k>=ws&&k<=day),wp=r2(wk.reduce((a,k)=>a+D[k].p,0));
   let st=0;for(const k of Object.keys(D).filter(k=>k<=day).sort().reverse()){const g=Math.sign(D[k].p);if(!g||(st&&Math.sign(st)!==g))break;st+=g}
-  const {peak,pk,low,gave,gaveBig,hw,hl,fast,lsMax,over}=dayLook(T,an);
-  out+=sec('In context',prev.length?`<p>Over my last ${pl(prev.length,'trading day')} I averaged ${$$(r2(ap))} and ${Math.round(an*10)/10} trades a day, so today was ${pnl>ap?'<b>better</b> than usual':pnl<ap?'<b>worse</b> than usual':'<b>about average</b>'}. `+
+  const {peak,pk,low,gave,gaveBig,hw,hl,fast,lsMax,lsLong,over}=dayLook(T,an);
+  const than=(a,b)=>a>b?'<b>better</b>':a<b?'<b>worse</b>':'<b>about the same</b>';
+  out+=sec('In context',prev.length===1?`<p>The trading day before made ${$$(r2(ap))} on ${pl(an,'trade')}: today was ${than(pnl,ap)}.</p><p>Week to date: ${$$(wp)} over ${pl(wk.length,'day')} (${wk.filter(k=>D[k].p>0).length} green).</p>`
+    :prev.length?`<p>Over my last ${prev.length} trading days I averaged ${$$(r2(ap))} and ${Math.round(an*10)/10} trades a day, so today was ${pnl>ap?'<b>better</b> than usual':pnl<ap?'<b>worse</b> than usual':'<b>about average</b>'}. `+
     `I took ${n} trade${n===1?'':'s'} against my usual ${Math.round(an)}${over?' — <b>noticeably more</b>':''}.</p>`+
     `<p>Week to date: ${$$(wp)} over ${pl(wk.length,'day')} (${wk.filter(k=>D[k].p>0).length} green).${Math.abs(st)>=2?` That's ${Math.abs(st)} ${st>0?'green':'red'} days in a row.`:''}</p>`
     :`<p>This is the first trading day in my journal${U.acct==='all'?'':' for this account'}, so there's nothing to compare it with yet.</p>`);
@@ -1181,14 +1242,15 @@ function review(day){
   const best=T.reduce((a,t)=>t.pnl>(a?.pnl??-Infinity)?t:a,null),worst=T.reduce((a,t)=>t.pnl<(a?.pnl??Infinity)?t:a,null);
   const good=[],look=[];
   if(best&&best.pnl>0)good.push(`Best trade: ${hm(best.open)} ${best.side} ${esc(best.contract)} for ${$$(best.pnl)}${best.note?` — <q>${esc(best.note)}</q>`:''}.`);
-  if(hw!=null&&hl!=null&&hw>hl)good.push(`I let winners run (${m(hw)} on average) and cut losers faster (${m(hl)}). That's the right way round.`);
+  if(longer(hw,hl))good.push(`I let winners run (${m(hw)} on average) and cut losers faster (${m(hl)}). That's the right way round.`);
   if(n&&T[0].pnl>0)good.push('I started the day with a win.');
   if(pnl>0&&!gaveBig&&n>1)good.push('I kept most of what I made: no big give-back from the high.');
   if(L.length&&!fast.length)good.push('No quick re-entries after a loss.');
   if(worst&&worst.pnl<0)look.push(`Worst trade: ${hm(worst.open)} ${worst.side} ${esc(worst.contract)} for ${$$(worst.pnl)}${worst.note?` — <q>${esc(worst.note)}</q>`:''}.`);
-  if(hw!=null&&hl!=null&&hl>hw)look.push(`Losers were held longer than winners (${m(hl)} vs ${m(hw)}). Were my stops where the plan said?`);
-  if(fast.length)look.push(`${pl(fast.length,'trade')} ${fast.length===1?'was':'were'} entered within 5 minutes of a loss (${fast.map(t=>hm(t.open)).join(', ')}). Planned, or a reaction?`);
-  if(lsMax>=3)look.push(`${lsMax} losses in a row at one point.`);
+  if(longer(hl,hw))look.push(`Losers were held longer than winners (${m(hl)} vs ${m(hw)}). Were my stops where the plan said?`);
+  // a scalper's day has dozens of these: what they made together says more than all their times
+  if(fast.length)look.push(`${pl(fast.length,'trade')} ${fast.length===1?'was':'were'} entered within 5 minutes of a loss (${fast.slice(0,3).map(t=>hm(t.open)).join(', ')}${fast.length>3?` and ${fast.length-3} more`:''}): ${$$(r2(fast.reduce((a,t)=>a+t.pnl,0)))}${fast.length>1?' together':''}. Planned, or a reaction?`);
+  if(lsLong)look.push(`${lsMax} losses in a row at one point.`);
   if(gaveBig)look.push(`I gave back ${usd(gave)} after the peak of ${usd(peak,1)}.`);
   if(over)look.push(`More trades than usual (${n} vs about ${Math.round(an)}).`);
   out+=sec('What went well',good.length?`<ul>${good.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>Nothing stands out in the numbers. Look at my execution instead.</p>');
@@ -1198,13 +1260,13 @@ function review(day){
   if(ci){const Q=['','poor','restless','OK','good','great'],E=['','drained','low','steady','good','charged'];
     out+=sec('My state',`<p>I slept <b>${ci.sleep} h</b> (${Q[ci.q]||'—'} sleep) and my energy was <b>${E[ci.energy]||'—'}</b>.${ci.sleep<7&&pnl<0?' Short sleep on a red day: worth watching if it repeats.':''}</p>`)}
   out+=sec('My notes',S.notes[day]?`<blockquote>${esc(S.notes[day])}</blockquote>`:'<p>No notes for this day yet.</p>');
-  // once the week is over (the weekend, or later), its last trading day's review looks back over the whole week
-  const wkOver=tday(Date.now())>addd(ws,4)&&!Object.keys(D).some(k=>k>day&&k<addd(ws,7));
+  // once the week is over (no session left in it), its last trading day's review looks back over the whole week
+  const wkOver=open1(tday(Date.now()))>addd(ws,6)&&!Object.keys(D).some(k=>k>day&&k<addd(ws,7));
   if(wkOver){const by=[...wk].sort((a,b)=>D[b].p-D[a].p),wn=k=>pd(k).toLocaleDateString('en-US',{weekday:'long'}),PW=wk.filter(k=>S.plans[k]),PL=PW.filter(k=>S.plans[k].loss>0);
     const inside=PL.filter(k=>hitAt(onDay(every,k),S.plans[k].loss)<0).length;
     out+=sec('My week',`<p>This week I traded ${pl(wk.length,'day')} for ${$$(wp)}: ${wk.filter(k=>D[k].p>0).length} green, ${wk.filter(k=>D[k].p<0).length} red.`+
       (wk.length>1?` My best day was ${wn(by[0])} (${$$(r2(D[by[0]].p))}), my worst ${wn(by.at(-1))} (${$$(r2(D[by.at(-1)].p))}).`:'')+'</p>'+
-      (PW.length?`<p>I opened my pre-market plan on ${PW.length} of ${pl(wk.length,'day')}${PL.length?` and stayed inside my max loss on ${inside===PL.length?(inside===1?'it':'all of them'):`${inside} of ${PL.length}`}`:''}. `+
+      (PW.length?`<p>${wk.length===1?'I opened my pre-market plan':`I opened my pre-market plan on ${PW.length} of ${wk.length} days`}${PL.length?(PW.length===1?` and ${inside?'stayed inside':'reached'} my max loss`:` and stayed inside my max loss on ${inside===PL.length?'all of them':inside?`${inside} of ${PL.length}`:'none of them'}`):''}. `+
         `My focus rules: ${PW.map(k=>esc(S.plans[k].short)).join('; ')}.</p>`:"<p>I didn't open a pre-market plan this week.</p>")+
       `<p><button type="button" class="wko" data-a="wkgo" data-v="${ws}">Open the weekly review</button></p>`)}
   // questions, most specific first
@@ -1236,10 +1298,11 @@ function reviewForm(day){
    (contract, morning or later, long or short), my notes, and questions for next week. In the account filter. */
 const wkStart=day=>addd(day,-((pd(day).getDay()+6)%7));
 const rvWeeks=()=>[...new Set(rvDays().map(wkStart))].sort();
-function wkDefault(){const W=rvWeeks(),t=wkStart(tday(Date.now()));return W.includes(t)?t:W.filter(w=>w<=t).at(-1)||W.at(-1)}
+function wkDefault(){const W=rvWeeks(),t=wkStart(cur());return W.includes(t)?t:W.filter(w=>w<=t).at(-1)||W.at(-1)}
 // "Nov 9 – 13, 2026", or across months "Oct 27 – Nov 2, 2026": the week's trading days, Monday to Friday when there are none
 function wlab(ws){const D=rvDays().filter(d=>d>=ws&&d<=addd(ws,6)),a=pd(D[0]||ws),b=pd(D.at(-1)||addd(ws,4));
-  return `${a.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${a.getMonth()===b.getMonth()?b.getDate():b.toLocaleDateString('en-US',{month:'short',day:'numeric'})}, ${b.getFullYear()}`}
+  if(+a===+b)return dlabel(ymd(a));
+  return `${a.toLocaleDateString('en-US',{month:'short',day:'numeric'})}${a.getFullYear()===b.getFullYear()?'':', '+a.getFullYear()} – ${a.getMonth()===b.getMonth()?b.getDate():b.toLocaleDateString('en-US',{month:'short',day:'numeric'})}, ${b.getFullYear()}`}
 function weekReview(ws){
   const every=S.trades.map(t=>({...t,pnl:net(t),day:tday(t.close)})),all=U.acct==='all'?every:every.filter(t=>t.account===U.acct),we=addd(ws,6);
   const onDay=(A,k)=>A.filter(t=>t.day===k).sort((a,b)=>a.close-b.close),T=all.filter(t=>t.day>=ws&&t.day<=we).sort((a,b)=>a.close-b.close);
@@ -1251,56 +1314,62 @@ function weekReview(ws){
   const fees=r2(T.reduce((a,t)=>a+t.fee+t.comm,0)),gd=days.filter(k=>D[k].p>0),rd=days.filter(k=>D[k].p<0),long=k=>pd(k).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
   if(!n)return sec('The week','<p>No trades this week.</p>');
   // the week
-  let out=sec('The week',`<p>From <b>${long(days[0])}</b>${days.length>1?` to <b>${long(days.at(-1))}</b>`:''} I traded ${pl(days.length,'day')}${U.acct==='all'?'':` on ${esc(U.acct)}`} and finished ${$$(pnl)} net: `+
+  const on=cur()>=ws&&cur()<=addd(ws,4);   // the week still running
+  let out=sec('The week',`<p>From <b>${long(days[0])}</b>${days.length>1?` to <b>${long(days.at(-1))}</b>`:''} I traded ${pl(days.length,'day')}${U.acct==='all'?'':` on ${esc(U.acct)}`} and ${on?'am at':'finished'} ${$$(pnl)} net${on?' so far':''}: `+
     `${gd.length} green, ${rd.length} red. ${pl(n,'trade')}: ${W.length} won, ${L.length} lost (${Math.round(W.length/n*100)}% won).${fees?` Fees and commissions came to ${usd(fees)}.`:''}</p>`);
   // in context: my last 8 weeks with trades, and the run of green or red weeks
   const WK={};Object.keys(D).forEach(k=>{const w=wkStart(k);(WK[w]??={p:0,d:0}).p+=D[k].p;WK[w].d++});
   const pw=Object.keys(WK).filter(w=>w<ws).sort().slice(-8),ap=avg(pw.map(w=>WK[w].p)),ad=avg(pw.map(w=>WK[w].d));
   let st=0;for(const w of Object.keys(WK).filter(w=>w<=ws).sort().reverse()){const g=Math.sign(WK[w].p);if(!g||(st&&Math.sign(st)!==g))break;st+=g}
   const best=Object.keys(WK).length>3&&Object.keys(WK).every(w=>w===ws||WK[w].p<pnl);
-  out+=sec('In context',pw.length?`<p>Over my last ${pl(pw.length,'week')} I averaged ${$$(r2(ap))} a week over ${Math.round(ad*10)/10} trading days, so this week was ${pnl>ap?'<b>better</b> than usual':pnl<ap?'<b>worse</b> than usual':'<b>about average</b>'}.`+
+  // a week that isn't over is held against the usual by the day, not by its total: on a Tuesday every week is behind
+  const pd1=$$(r2(pnl/days.length)),apd=r2(pw.reduce((a,w)=>a+WK[w].p,0)/pw.reduce((a,w)=>a+WK[w].d,0));
+  const than=pnl>ap?'<b>better</b>':pnl<ap?'<b>worse</b>':'<b>about the same</b>';
+  out+=sec('In context',on&&pw.length?`<p>${pw.length===1?'The week before':`Over my last ${pw.length} weeks I`} made ${$$(apd)} a trading day on average. This week is at ${pd1} a day so far.</p>`:pw.length===1?`<p>The week before made ${$$(r2(ap))} over ${pl(ad,'trading day')}: this one was ${than}.</p>`:pw.length?`<p>Over my last ${pw.length} weeks I averaged ${$$(r2(ap))} a week over ${Math.round(ad*10)/10} trading days, so this week was ${pnl>ap?'<b>better</b> than usual':pnl<ap?'<b>worse</b> than usual':'<b>about average</b>'}.`+
     `${best?' <b>My best week in this journal.</b>':''}${Math.abs(st)>=2?` That's ${Math.abs(st)} ${st>0?'green':'red'} weeks in a row.`:''}</p>`:'<p>This is the first week in my journal, so there\'s nothing to compare it with yet.</p>');
   // day by day, each opening its daily review; a bar for each day's result on one scale, and the week's running total
-  const big=Math.max(...days.map(k=>Math.abs(D[k].p)),1),wd=Array.from({length:7},(_,i)=>addd(ws,i)).filter((k,i)=>i<5||D[k]);let run=0,peak=-Infinity,pkd='';
-  const rows=wd.map(k=>{if(!D[k])return `<li class="off"><span>${md(k)}</span><span>No trades</span></li>`;run=r2(run+D[k].p);if(run>peak){peak=run;pkd=k}
+  const big=Math.max(...days.map(k=>Math.abs(D[k].p)),1),wd=Array.from({length:7},(_,i)=>addd(ws,i)).filter((k,i)=>D[k]||i<5&&k<=cur());let run=0,peak=-Infinity,pkd='';
+  const rows=wd.map(k=>{if(!D[k])return `<li class="off"><span>${md(k)}</span><span>${UI.market(k).shut?`Market closed · ${esc(UI.market(k).name)}`:k===cur()?'No trades yet':'No trades'}</span></li>`;run=r2(run+D[k].p);if(run>peak){peak=run;pkd=k}
     return `<li><button type="button" class="wkd" data-a="rvgo" data-v="${k}" aria-label="${md(k)}: ${pl(D[k].n,'trade')}, ${usd(D[k].p,1)}. Open the daily review"><span>${md(k)}</span><span>${pl(D[k].n,'trade')}</span>`+
       `<span class="wbr"><i class="wb ${cls(D[k].p)}" style="width:${(Math.abs(D[k].p)/big*100).toFixed(1)}%"></i></span><b class="${cls(D[k].p)}">${usd(D[k].p,1)}</b></button><span class="tr">week ${usd(run,1)}</span></li>`}).join('');
   const gave=days.length>1&&peak>0?r2(peak-pnl):0,gaveBig=gave>=Math.max(100,peak*.25);
-  out+=sec('Day by day',`<ul class="wkl">${rows}</ul><p class="wkh">Tap a day for its daily review.</p>`+(days.length>1?`<p>${peak<=0?'I was never up on the week.':pkd===days.at(-1)?'I finished the week at its high.':`My week peaked at ${$$(peak)} after ${wn(pkd)}${gaveBig?`; I gave back <b class="neg">${usd(gave)}</b> from there`:''}.`}</p>`:''));
+  out+=sec('Day by day',`<ul class="wkl">${rows}</ul><p class="wkh">Tap a day for its daily review.</p>`+(days.length>1?`<p>${peak<=0?'I was never up on the week.':pkd===days.at(-1)?on?'The week is at its high so far.':'I finished the week at its high.':`My week peaked at ${$$(peak)} after ${wn(pkd)}${gaveBig?`; I gave back <b class="neg">${usd(gave)}</b> from there`:''}.`}</p>`:''));
   // each day's own checks (the daily review's), against my usual trades a day before this week
   const an=avg(Object.keys(D).filter(k=>k<ws).sort().slice(-20).map(k=>D[k].n)),Lk={};days.forEach(k=>Lk[k]=dayLook(onDay(all,k),an));
-  const gaveD=days.filter(k=>Lk[k].gaveBig),fastD=days.filter(k=>Lk[k].fast.length),nf=fastD.reduce((a,k)=>a+Lk[k].fast.length,0),overD=days.filter(k=>Lk[k].over),runD=days.filter(k=>Lk[k].lsMax>=3);
+  const gaveD=days.filter(k=>Lk[k].gaveBig),fastD=days.filter(k=>Lk[k].fast.length),nf=fastD.reduce((a,k)=>a+Lk[k].fast.length,0),overD=days.filter(k=>Lk[k].over),runD=days.filter(k=>Lk[k].lsLong),fastP=r2(fastD.reduce((a,k)=>a+Lk[k].fast.reduce((b,t)=>b+t.pnl,0),0)),wo=t=>wn(ymd(new Date(t.open)));
   const mins=t=>(t.close-t.open)/6e4,hw=avg(W.map(mins)),hl=avg(L.map(mins));
   const PW=days.filter(k=>S.plans[k]),PL=PW.filter(k=>S.plans[k].loss>0),past=PL.filter(k=>hitAt(onDay(every,k),S.plans[k].loss)>=0&&r2(onDay(every,k).reduce((a,t)=>a+t.pnl,0))<-S.plans[k].loss),inside=PL.filter(k=>hitAt(onDay(every,k),S.plans[k].loss)<0);
   const bd=[...days].sort((a,b)=>D[b].p-D[a].p),bt=T.reduce((a,t)=>t.pnl>(a?.pnl??-Infinity)?t:a,null),wt=T.reduce((a,t)=>t.pnl<(a?.pnl??Infinity)?t:a,null),good=[],look=[];
   if(days.length>1&&gd.length===days.length)good.push('Every day I traded was green.');
   if(D[bd[0]].p>0)good.push(`Best day: ${wn(bd[0])}, ${$$(D[bd[0]].p)} on ${pl(D[bd[0]].n,'trade')}.`);
-  if(bt&&bt.pnl>0)good.push(`Best trade: ${wn(bt.day)} ${hm(bt.open)} ${bt.side} ${esc(bt.contract)} for ${$$(bt.pnl)}${bt.note?` — <q>${esc(bt.note)}</q>`:''}.`);
-  if(hw!=null&&hl!=null&&hw>hl)good.push(`I let winners run (${m(hw)} on average) and cut losers faster (${m(hl)}).`);
+  if(bt&&bt.pnl>0)good.push(`Best trade: ${wo(bt)} ${hm(bt.open)} ${bt.side} ${esc(bt.contract)} for ${$$(bt.pnl)}${bt.note?` — <q>${esc(bt.note)}</q>`:''}.`);
+  if(longer(hw,hl))good.push(`I let winners run (${m(hw)} on average) and cut losers faster (${m(hl)}).`);
   if(PL.length&&inside.length===PL.length)good.push(`I stayed inside my max loss on every day I set one (${pl(PL.length,'day')}).`);
   if(L.length&&!fastD.length)good.push('No quick re-entries after a loss all week.');
   if(pnl>0&&days.length>1&&!gaveD.length)good.push('No day gave back a big part of its high.');
   if(D[bd.at(-1)].p<0)look.push(`Worst day: ${wn(bd.at(-1))}, ${$$(D[bd.at(-1)].p)} on ${pl(D[bd.at(-1)].n,'trade')}.`);
-  if(wt&&wt.pnl<0)look.push(`Worst trade: ${wn(wt.day)} ${hm(wt.open)} ${wt.side} ${esc(wt.contract)} for ${$$(wt.pnl)}${wt.note?` — <q>${esc(wt.note)}</q>`:''}.`);
-  if(hw!=null&&hl!=null&&hl>hw)look.push(`Losers were held longer than winners (${m(hl)} vs ${m(hw)}).`);
+  if(wt&&wt.pnl<0)look.push(`Worst trade: ${wo(wt)} ${hm(wt.open)} ${wt.side} ${esc(wt.contract)} for ${$$(wt.pnl)}${wt.note?` — <q>${esc(wt.note)}</q>`:''}.`);
+  if(longer(hl,hw))look.push(`Losers were held longer than winners (${m(hl)} vs ${m(hw)}).`);
   if(past.length)look.push(`I went past my max-loss line on ${and(past.map(wn))}.`);
   if(gaveD.length)look.push(`I gave back a big part of my high on ${and(gaveD.map(wn))} (${usd(r2(gaveD.reduce((a,k)=>a+Lk[k].gave,0)))} in all).`);
-  if(nf)look.push(`${pl(nf,'trade')} ${nf===1?'was':'were'} entered within 5 minutes of a loss, on ${and(fastD.map(wn))}.`);
+  if(nf)look.push(`${pl(nf,'trade')} ${nf===1?'was':'were'} entered within 5 minutes of a loss, on ${and(fastD.map(wn))}: ${$$(fastP)}${nf>1?' together':''}.`);
   if(overD.length)look.push(`More trades than usual on ${and(overD.map(k=>`${wn(k)} (${D[k].n})`))}, against about ${Math.round(an)} a day.`);
-  if(runD.length)look.push(`Three or more losses in a row on ${and(runD.map(wn))}.`);
+  if(runD.length)look.push(`A long run of losses on ${and(runD.map(k=>`${wn(k)} (${Lk[k].lsMax} in a row)`))}.`);
   out+=sec('What went well',good.length?`<ul>${good.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>Nothing stands out in the numbers. Look at my execution instead.</p>');
   out+=sec('What to look at',look.length?`<ul>${look.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p>No warning signs in the numbers.</p>');
   // my pre-market plans
   const full=PW.filter(k=>CHK.every(([c])=>ticked(S.plans[k],c))).length;
-  out+=sec('My plans',PW.length?`<p>I opened my pre-market plan on ${PW.length} of ${pl(days.length,'day')}${PL.length?` and stayed inside my max loss on ${inside.length===PL.length?(inside.length===1?'it':'all of them'):`${inside.length} of ${PL.length}`}`:''}. `+
-    `${full===PW.length?'I ticked my whole checklist each time.':`I ticked my whole checklist on ${full} of them.`}</p><p>My focus rules: ${PW.map(k=>`${wn(k).slice(0,3)} <b>${esc(S.plans[k].short)}</b>`).join('; ')}.</p>`:"<p>I didn't open a pre-market plan this week.</p>");
+  const one=PW.length===1;
+  out+=sec('My plans',PW.length?`<p>${days.length===1?'I opened my pre-market plan':`I opened my pre-market plan on ${PW.length} of ${days.length} days`}${PL.length?(one?` and ${inside.length?'stayed inside':'reached'} my max loss`:` and stayed inside my max loss on ${inside.length===PL.length?'all of them':inside.length?`${inside.length} of ${PL.length}`:'none of them'}`):''}. `+
+    `${full===PW.length?`I ticked my whole checklist${one?'':' each time'}.`:one?'I didn\'t tick my whole checklist.':`I ticked my whole checklist on ${full||'none'} of them.`}</p><p>My focus rules: ${PW.map(k=>`${wn(k).slice(0,3)} <b>${esc(S.plans[k].short)}</b>`).join('; ')}.</p>`:"<p>I didn't open a pre-market plan this week.</p>");
   // patterns in the week's trades: which contract, morning or later, long or short (each only when both sides have trades)
   const grp=f=>{const G={};T.forEach(t=>{const k=f(t);(G[k]??={p:0,n:0}).p+=t.pnl;G[k].n++});return Object.entries(G).map(([k,v])=>[k,r2(v.p),v.n])};
   const line=G=>G.map(([k,p,c])=>`${k} ${$$(p)} (${pl(c,'trade')})`).join(' · '),pat=[];
   const C=grp(t=>esc(t.contract)).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));if(C.length>1)pat.push(`By contract: ${line(C)}.`);
-  const H=grp(t=>new Date(t.open).getHours()<11?'Before 11 AM':'From 11 AM').sort((a,b)=>a[0]<b[0]?-1:1);if(H.length>1)pat.push(`${line(H)}.`);
+  // the trading day in its order: from the evening open (S.roll) to 7 AM is overnight, not "from 11 AM"
+  const PT=['Overnight','Before 11 AM','From 11 AM'],H=grp(t=>{const h=new Date(t.open).getHours();return PT[h<7||S.roll>12&&h>=S.roll?0:h<11?1:2]}).sort((a,b)=>PT.indexOf(a[0])-PT.indexOf(b[0]));if(H.length>1)pat.push(`${line(H)}.`);
   const SD=grp(t=>t.side==='Short'?'Shorts':'Longs');if(SD.length>1)pat.push(`${line(SD)}.`);
-  const late=H.find(h=>h[0]==='From 11 AM'),early=H.find(h=>h[0]!=='From 11 AM');
+  const late=H.find(h=>h[0]==='From 11 AM'),early=H.find(h=>h[0]==='Before 11 AM');
   if(late&&early&&late[1]<0&&early[1]>0)pat.push('My mornings made the money and later trades gave some back.');
   out+=sec('Patterns',n>=4&&pat.length?pat.map(x=>`<p>${x}</p>`).join(''):'');
   // the morning check-ins, when there are a few for these days
@@ -1324,7 +1393,7 @@ function weekForm(ws){
   const W=rvWeeks();if(!W.length)return toast('No trades to review yet');
   ws=W.includes(ws)?ws:wkDefault();const i=W.indexOf(ws),last=rvDays().filter(d=>d>=ws&&d<=addd(ws,6)).at(-1);
   dlg.classList.add('rvd');dlg.addEventListener('close',()=>dlg.classList.remove('rvd'),{once:true});
-  dlg.innerHTML=`<div class="rvh"><h3 tabindex="-1">Weekly review · ${wlab(ws)}${S.reviews[ws]?' <span class="rvok">✓ Reviewed</span>':''}</h3>
+  dlg.innerHTML=`<div class="rvh"><h3 tabindex="-1">Weekly review · <span class="ui-nb">${wlab(ws)}</span>${S.reviews[ws]?' <span class="rvok">✓ Reviewed</span>':''}</h3>
     <button type="button" data-a="wkgo" data-v="${W[i-1]||''}" ${i>0?'':'disabled'} aria-label="Previous week">&lt;</button><button type="button" data-a="wkgo" data-v="${W[i+1]||''}" ${i<W.length-1?'':'disabled'} aria-label="Next week">&gt;</button></div>
     <div id="rvb">${weekReview(ws)}</div>
     <div class="fa2"><span><button type="button" data-a="rvcopy">Copy</button></span><button type="button" data-a="rvgo" data-v="${last}">Last day</button><button type="button" class="pri" data-a="wkdone" data-v="${ws}">Done</button></div>`;
@@ -1353,8 +1422,8 @@ const PROC=[['p1','Every trade has its stop in before I enter.','stop in before 
 const pls=(k,w)=>`${k} ${w}${k===1?'':'s'}`,median=a=>{const s=[...a].sort((x,y)=>x-y),i=s.length>>1;return s.length%2?s[i]:(s[i-1]+s[i])/2};
 // an hour block: 9–10 AM, 11 AM–12 PM
 const blk=h=>{const f=h=>new Date(2000,0,1,h).toLocaleTimeString('en-US',{hour:'numeric'}),a=f(h),b=f((h+1)%24);return (a.slice(-2)===b.slice(-2)?a.slice(0,-3):a)+'–'+b};
-// a plan is for the current trading day; at the weekend, for the Monday after
-function pmDay(){let d=tday(Date.now());while(pd(d).getDay()%6===0)d=addd(d,1);return d}
+// a plan is for the current trading day; on a day the market is shut, for the next one it trades
+function pmDay(){return open1(tday(Date.now()))}
 function groups(T,f){const G={};T.forEach(t=>{const g=G[f(t)]??={n:0,pnl:0};g.n++;g.pnl+=t.pnl});return Object.entries(G).map(([k,g])=>({k,n:g.n,pnl:r2(g.pnl),exp:g.pnl/g.n}))}
 function premkt(day){
   const A=S.trades.map(t=>({...t,pnl:net(t),day:tday(t.close)})).filter(t=>t.day<day).sort((a,b)=>a.close-b.close);
@@ -1370,12 +1439,11 @@ function premkt(day){
   if(!thin){
     const W=H.filter(t=>t.pnl>0),L=H.filter(t=>t.pnl<0),mins=t=>(t.close-t.open)/6e4,avg=a=>a.reduce((x,y)=>x+y,0)/a.length,m=v=>v<1?'under a minute':Math.round(v)+' min';
     const hw=W.length>2?avg(W.map(mins)):null,hl=L.length>2?avg(L.map(mins)):null;
-    // losers held clearly longer: by a fifth or more, and far enough apart to show in whole minutes
-    if(hw!=null&&hl!=null&&hl>=hw*1.2&&m(hl)!==m(hw))C.push(['hold',`Out at my stop: no loser gets more time than my average winner (${m(hw)}).`,'cut losers on time',`My losers lasted ${m(hl)} on average, my winners ${m(hw)}.`]);
+    if(longer(hl,hw))C.push(['hold',`Out at my stop: no loser gets more time than my average winner (${m(hw)}).`,'cut losers on time',`My losers lasted ${m(hl)} on average, my winners ${m(hw)}.`]);
     const fast=F.flatMap(f=>f.fast),fp=r2(fast.reduce((a,t)=>a+t.pnl,0));
-    if(fast.length>=3&&fp/fast.length<exp)C.push(['fast','After a loss, I wait 5 minutes before the next entry.','5 min pause after a loss',`${fast.length} of my trades came within 5 minutes of a loss; together they made ${usd(fp,1)}.`]);
-    const sk=F.filter(f=>f.lsMax>=3).length;
-    if(sk>=2)C.push(['streak','After two losses in a row, I step away for 15 minutes.','break after 2 losses in a row',`I had 3 or more losses in a row on ${sk} of my last ${pls(dk.length,'trading day')}.`]);
+    if(fast.length>=3&&fp<0&&fp/fast.length<exp)C.push(['fast','After a loss, I wait 5 minutes before the next entry.','5 min pause after a loss',`${fast.length} of my trades came within 5 minutes of a loss; together they made ${usd(fp,1)}.`]);
+    const sk=F.filter(f=>f.lsLong).length,sx=Math.max(0,...F.map(f=>f.lsMax));
+    if(sk>=2)C.push(['streak','After two losses in a row, I step away for 15 minutes.','break after 2 losses in a row',`A long run of losses (up to ${sx} in a row) on ${sk} of my last ${pls(dk.length,'trading day')}.`]);
     const gb=F.filter(f=>f.gaveBig);
     if(gb.length>=2)C.push(['give',"Once I'm up on the day, I stop if I give back half of it.",'keep half of a green day',`On ${pls(gb.length,'day')} I gave back a big part of my high: ${usd(gb.reduce((a,f)=>a+f.gave,0))} in all.`]);
     const busy=F.filter(f=>f.over),calm=F.filter(f=>!f.over),ab=busy.length?avg(busy.map(f=>f.pnl)):0,ac=calm.length?avg(calm.map(f=>f.pnl)):0;
@@ -1408,16 +1476,17 @@ function rlGuide(p){
 function planForm(){
   const P=premkt(pmDay()),day=P.day,f=P.pick;
   if(!S.plans[day]){S.plans[day]={focus:f.k,rule:f.rule,short:f.short,why:f.why,loss:P.loss,ticks:{}};save()}
-  const p=S.plans[day],T=S.trades.filter(t=>tday(t.close)===day),np=r2(T.reduce((a,t)=>a+net(t),0));p.ticks??={};
+  let p=S.plans[day];const T=S.trades.filter(t=>tday(t.close)===day),np=r2(T.reduce((a,t)=>a+net(t),0));p.ticks??={};
+  const now=()=>{p=S.plans[day]??=p;p.ticks??={}};   // another open copy may have saved since (the storage listener)
   const $$=v=>`<b class="${cls(v)}">${usd(v,1)}</b>`,sec=(h,b)=>`<section class="rv"><h4>${h}</h4>${b}</section>`,st=g=>`${$$(g.pnl)} over ${g.n} trades, ${usd(g.exp,1)} a trade`;
-  const edge=P.thin?`<p>${P.n?`Only ${pls(P.n,'trade')} so far: too few to say where my edge is.`:'No trades in my journal yet, so no stats.'} Plain process rules until I have 20.</p>`
-    :`<p class="dim">From my last ${pls(P.n,'trade')} over ${pls(P.dk.length,'trading day')} (${dlabel(P.dk[0])} – ${dlabel(P.dk.at(-1))}). An hour or a market needs ${PMIN} trades to count.</p><ul>`+
+  const edge=P.thin?`<p>${P.n?`Only ${pls(P.n,'trade')} so far: too few to say where my edge is.`:S.trades.length?'No trades before this day yet, so no stats.':'No trades in my journal yet, so no stats.'} Plain process rules until I have 20.</p>`
+    :`<p class="dim">From my last ${pls(P.n,'trade')} ${P.dk.length>1?`over ${P.dk.length} trading days (${dlabel(P.dk[0])} – ${dlabel(P.dk.at(-1))})`:`on ${dlabel(P.dk[0])}`}. An hour or a market needs ${PMIN} trades to count.</p><ul>`+
       (P.bh?`<li>Best hour: <b>${blk(+P.bh.k)}</b> · ${st(P.bh)}</li>`:'<li>No hour is net positive over enough trades yet.</li>')+(P.wh?`<li>Worst hour: <b>${blk(+P.wh.k)}</b> · ${st(P.wh)}</li>`:'<li>No hour is net negative over enough trades.</li>')+
       (P.bi.length?P.bi.map((g,i)=>`<li>${i?'Next best':'Best market'}: <b>${esc(g.k)}</b> · ${st(g)}</li>`).join(''):'<li>No market is net positive over enough trades yet.</li>')+'</ul>';
   const note=P.thin?"Under 20 trades my numbers can't show weak spots yet, so process rules take turns.":P.proc?'No clear weak spot in my numbers, so process rules take turns.'
     :P.R.length>1?`One of my ${P.R.length} weak spots right now. They take turns: the one I focused on least recently comes first.`:'My one clear weak spot right now.';
   dlg.classList.add('rvd');dlg.addEventListener('close',()=>dlg.classList.remove('rvd'),{once:true});
-  dlg.innerHTML=`<div id="pmf"><div class="rvh"><h3 tabindex="-1" autofocus>${day===tday(Date.now())?"Today's":pd(day).toLocaleDateString('en-US',{weekday:'long'})+"'s"} plan · ${dlabel(day)}</h3></div>
+  dlg.innerHTML=`<div id="pmf"><div class="rvh"><h3 tabindex="-1" autofocus>${day===ymd(new Date())?"Today's":wday(day)+"'s"} plan · ${dlabel(day)}</h3></div>
     ${sec('Where my edge is',edge)}
     ${sec('My max loss',`<p class="pm-ml"><label for="pml">Stop for the day at</label><span>−$<input id="pml" type="text" min="0" step="any" inputmode="decimal" autocomplete="off" placeholder="set one" value="${p.loss>0?p.loss:''}"></span></p><p class="dim" id="pmh"></p>${T.length?'<p id="pmt"></p>':''}`)}
     ${sec('My focus',`<p class="pm-f">${window.RLG?'<span id="pmm"></span>':''}<b id="pmr"></b>${window.RLG?'<button type="button" class="rl-ib" id="pmi"><span class="rl-i" aria-hidden="true">i</span></button>':''}</p><p class="dim" id="pmw"></p><p class="dim pm-r"><span>${note}</span>${P.R.length>1?'<button type="button" data-pm="swap">Other rule</button>':''}</p>`)}
@@ -1432,37 +1501,42 @@ function planForm(){
     const k=CHK.filter(([k])=>ticked(p,k)).length;$('#pms').textContent=k===CHK.length?'Ready ✓':`${k} of ${CHK.length} ticked`;
   };
   const el=$('#pmf');let dirty=false;
-  el.addEventListener('input',e=>{if(e.target.id==='pml'){const v=+e.target.value;p.loss=v>0?r2(v):null;dirty=true;paint()}});
-  el.addEventListener('change',e=>{const k=e.target.dataset.pm,ready=()=>CHK.every(([c])=>ticked(p,c));if(k){const was=ready();p.ticks[k]=e.target.checked;save();paint();
+  el.addEventListener('input',e=>{if(e.target.id==='pml'){now();const v=+e.target.value;p.loss=v>0?r2(v):null;dirty=true;paint()}});
+  el.addEventListener('change',e=>{const k=e.target.dataset.pm,ready=()=>CHK.every(([c])=>ticked(p,c));if(k){now();const was=ready();p.ticks[k]=e.target.checked;save();paint();
     // the checklist done, ready for the open: light rises from it (UI.bloom, ARCHITECTURE.md 2m). The process, never a result
     if(!was&&ready())window.UI?.bloom?.(el.querySelector('.pm-ck'))}else if(dirty){dirty=false;save()}});
-  dlg.addEventListener('close',()=>{if(dirty){dirty=false;save()}},{once:true});
+  dlg.addEventListener('close',()=>{if(dirty){dirty=false;save()}render()},{once:true});   // Up next behind it says what's left
   // another of my weak spots for today: the next one in the rotation
-  el.addEventListener('click',e=>{if(e.target.closest('#pmi'))return rlGuide(p);if(!e.target.closest('[data-pm=swap]'))return;const i=P.R.findIndex(r=>r.k===p.focus),r=P.R[(i+1)%P.R.length];
+  el.addEventListener('click',e=>{if(e.target.closest('#pmi'))return rlGuide(p);if(!e.target.closest('[data-pm=swap]'))return;now();const i=P.R.findIndex(r=>r.k===p.focus),r=P.R[(i+1)%P.R.length];
     Object.assign(p,{focus:r.k,rule:r.rule,short:r.short,why:r.why});save();paint()});
   paint();
   if(!dlg.open)dlg.showModal();
   el.querySelector('h3').focus();dlg.scrollTop=0;
 }
-// TODAY's plan card: the pre-market plan on a trading weekday, the weekly review at the weekend. From the roll hour on,
-// the trading day is tomorrow's, so a second row carries that one until midnight (when the record is rebuilt anyway)
+// TODAY's plan card, and Up next here: what the trading day asks for next. Before its first trade, the pre-market plan;
+// once it has trades, its notes (the day's ring on TODAY); on a day the market is shut (UI.market), the week's review, or
+// the plan for the next session when there's one left in the week (a Wednesday Christmas) or nothing to review. From the
+// roll hour on, whatever of that is still to do stays, and once it's done the next session's plan takes its place, so a
+// second row carries the evening until midnight (when the record is rebuilt anyway). Numbers are the picked account's
 function planRows(){
   // the pre-market plan for a day: with no trades yet it holds plain process rules (premkt), so it's the first step too.
-  // ahead: the plan for the next trading day, named (a weekend with nothing to review plans Monday)
+  // ahead: the plan for a day that isn't today's date, named
   const pre=(day,ahead)=>{const P=premkt(day),p=S.plans[day],f=p||P.pick,loss=p?p.loss:P.loss;
     // art: the focus rule's picture, for TODAY's plan (rulemap.js)
-    return {title:'Pre-market plan',sub:`${ahead?pd(day).toLocaleDateString('en-US',{weekday:'long'})+' · ':''}Focus: ${f.short} · ${loss>0?'max −'+usd0(loss):'set a max loss'}`,act:'plan',done:!!p&&CHK.every(([k])=>ticked(p,k)),art:window.RLG?.art(f.focus||f.k,f.rule,f.why)||undefined}};
-  const row=ms=>{const day=tday(ms),wd=pd(day).getDay();
-    if(wd%6===0){if(!S.trades.length)return pre(pmDay(),true);
-      const ws=addd(day,-((wd+6)%7)),D={};S.trades.forEach(t=>{const k=tday(t.close);if(k>=ws&&k<=day)D[k]=(D[k]||0)+net(t)});
-      const k=Object.keys(D),v=r2(k.reduce((a,d)=>a+D[d],0));
-      return {title:'Weekly review',sub:k.length?`This week ${v>0?'+':''}${usd0(v)} · ${pls(k.length,'day')} · ${k.filter(d=>D[d]>0).length} green`:'No trades this week · look back at my last week',act:'week',...(S.reviews[ws]?{done:true}:{})}}
-    return pre(day);
+    return {title:'Pre-market plan',sub:`${ahead?wday(day)+' · ':''}Focus: ${f.short} · ${loss>0?'max −'+usd0(loss):'set a max loss'}`,act:'plan',done:!!p&&CHK.every(([k])=>ticked(p,k)),art:window.RLG?.art(f.focus||f.k,f.rule,f.why)||undefined}};
+  const A=mine(),sum=D=>r2(D.reduce((a,t)=>a+net(t),0)),sg=v=>(v>0?'+':'')+usd0(v),on=(a,b)=>{const f=T=>T.filter(t=>{const k=tday(t.close);return k>=a&&k<=b}),T=f(A);return T.length?T:f(S.trades)};
+  const row=day=>{const M=UI.market(day),ws=wkStart(day),n=open1(day);
+    if(!M.shut){const T=on(day,day),done=!!(S.notes[day]||'').trim();
+      // once the evening's first trade has made the page's Today the next session, the day's notes go by its name
+      return T.length&&day===c?{title:day===cur()?"Today's notes":`${wday(day)}'s notes`,sub:`${pls(T.length,'trade')} · ${sg(sum(T))} · ${done?'written':'what to repeat, what to cut'}`,act:'note',btn:'Notes',done}:pre(day,day!==c)}
+    if(!S.trades.length||n<=addd(ws,6))return pre(n,true);
+    const T=on(ws,day),D={};T.forEach(t=>{const k=tday(t.close);D[k]=(D[k]||0)+net(t)});const k=Object.keys(D);
+    return {title:'Weekly review',sub:k.length?`This week ${sg(sum(T))} · ${pls(k.length,'day')} · ${k.filter(d=>r2(D[d])>0).length} green`:'No trades this week · look back at my last week',act:'week',...(S.reviews[ws]?{done:true}:{})};
   };
-  const now=new Date();
-  if(!S.roll||now.getHours()>=S.roll)return [row(+now)];
-  const a=row(+now),b=row(new Date(now.getFullYear(),now.getMonth(),now.getDate(),S.roll).getTime());
-  return !a||!b||JSON.stringify(a)===JSON.stringify(b)?[a||b]:[{...a,h0:0,h1:S.roll},b];
+  const now=new Date(),c=ymd(now),a=row(c);
+  if(!S.roll)return [a];
+  const b=!a.done&&a.act!=='plan'?a:row(addd(c,1));
+  return JSON.stringify(a)===JSON.stringify(b)?[a]:[{...a,h0:0,h1:S.roll},b];
 }
 
 function settingsForm(){
@@ -1473,7 +1547,8 @@ function settingsForm(){
     ${UI.appearance()}
     <div><span><b>Sync</b><small>${window.ISXSync?.state==='ok'?'On · this app syncs across your devices':'Keep every app the same on all your devices'}</small></span><span class="ui-set-btns"><button type="button" data-a="sync">Sync…</button></span></div>
     <div><span><b>Backup</b><small>Saved on this device. Download a copy, or restore one.</small></span><span class="ui-set-btns"><button type="button" data-a="bak">Back up JSON</button><button type="button" data-a="imp">Restore</button></span></div>
-    <div><span><b>Delete everything</b><small>Removes all of this app's data on this device.</small></span><span class="ui-set-btns"><button type="button" class="ui-danger" data-a="clear">Clear all</button></span></div>
+    ${UI.sampleRow()}
+    <div><span><b>Delete everything</b><small>Removes all of this app's data ${window.ISXSync?.state==='ok'?'on every device you sync':'on this device'}.</small></span><span class="ui-set-btns"><button type="button" class="ui-danger" data-a="clear">Clear all</button></span></div>
   </div>
   <div class="fa2"><button type="button" class="pri" data-a="x">Done</button></div>`;
   dlg.showModal();
@@ -1481,16 +1556,16 @@ function settingsForm(){
 const ACT={
   set:()=>settingsForm(),sync:()=>{dlg.close();document.getElementById('isx-sync')?.click()},
   add:()=>tradeForm(),plan:()=>planForm(),imp:()=>$('#file').click(),x:()=>dlg.close(),sample,csv:exportCSV,
-  note:()=>noteForm(U.range in RANGES?tday(Date.now()):U.range),
+  note:()=>noteForm(U.range in RANGES?noteDay():U.range),
   review:()=>reviewForm(rvDefault()),rvgo:v=>v&&reviewForm(v),week:()=>weekForm(wkDefault()),wkgo:v=>v&&weekForm(v),
   // the weekly review read: the week is reviewed (Up next and TODAY's plan say so), and the sheet closes
   wkdone:v=>{const was=!!S.reviews[v];if(v&&!was){S.reviews={...S.reviews,[v]:Date.now()};save();render()}dlg.close();if(v&&!was)toast('Week reviewed ✓')},rvnote:v=>{dlg.classList.remove('rvd');noteForm(v)},
   rvcopy:()=>{const t=reviewText();(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('Review copied'),()=>toast('Copy failed — select the text instead'))},
   // the backup carries the trades' pictures (as data: URLs) when there are any
   bak:async()=>{const pics=await picsOut();dl(`journal-backup-${ymd(new Date())}.json`,JSON.stringify(Object.keys(pics).length?{...S,pics}:S),'application/json')},
-  clear:()=>UI.confirm({title:'Delete everything?',body:'All trades, notes and plans on this device are deleted. Back up first if you might want them.',ok:'Delete all',danger:true})
+  clear:()=>UI.confirm({title:'Delete everything?',body:`All trades, notes and plans are deleted${window.ISXSync?.state==='ok'?', on your other devices too':' from this device'}. Back up first if you might want them.`,ok:'Delete all',danger:true})
     .then(ok=>{if(ok){S=state({roll:S.roll,maxLoss:S.maxLoss});save();PIC.clear().catch(()=>{});U.range='all';pickA('all');boot()}}),
-  prev:()=>shift(-1),next:()=>shift(1),tod:()=>{setMonth(Date.now());render()},
+  prev:()=>shift(-1),next:()=>shift(1),tod:()=>{setMonth(noon(cur()));render()},
   day:v=>{U.range=U.range===v?'all':v;U.page=0;render()},
   rng:v=>{U.range=U.range===v?'all':v;U.page=0;render()},   // the Today card's period tiles; tap again for all time
   xf:v=>{const i=v.indexOf(':'),k=v.slice(0,i);let x=v.slice(i+1);if(k==='hour'||k==='wd')x=+x;
@@ -1530,24 +1605,32 @@ $('#file').addEventListener('change',async e=>{
   try{
     const s=JSON.parse(txt);if(!Array.isArray(s.trades)||!s.trades.map(numT).every(okT))throw 0;   // not a JOURNAL backup: keep what's here
     const st=state(s),P=picsIn(s.pics,st);
-    if(!await UI.confirm({title:'Restore this backup?',body:`Everything here is replaced with the backup's ${s.trades.length} trades${P.length?` and ${P.length} picture${P.length>1?'s':''}`:''}.`,ok:'Replace',danger:true}))return;
+    if(!await UI.confirm({title:'Restore this backup?',body:`Everything here is replaced with the backup's ${pls(s.trades.length,'trade')}${P.length?` and ${P.length} picture${P.length>1?'s':''}`:''}.`,ok:'Replace',danger:true}))return;
     // its pictures in place of the ones here (a trade whose picture the backup hasn't got says it's on another device)
     await PIC.clear().catch(()=>{});if(P.length)await PIC.put(P).catch(()=>toast('The backup\'s pictures couldn\'t be saved on this device'));
     S=st;save();boot();toast('Backup restored');
   }catch(x){toast('Not a valid backup file')}
 });
 
-function boot(){const T=mine();setMonth(T.length?Math.max(...T.map(t=>t.close)):Date.now());render()}
-boot();{const used=new Set(S.trades.flatMap(t=>t.pics||[]));setTimeout(()=>picGC(used),4000)}   // the trades as they opened: one deleted in the meantime can still come back with Undo
-UI.planner('journal',[KEY],planRows);
+// the calendar opens on this month, also on its first days, before a trade; on the last month with trades only when they're
+// older than that (an imported or restored log)
+function boot(){const T=mine(),last=T.reduce((a,t)=>Math.max(a,t.close),0);setMonth(last&&Date.now()-last>32*864e5?last:noon(cur()));render()}
+// before the first paint, so Up next is today's from the start (ui.js upNext)
+UI.planner('journal',[KEY,AK],planRows);
+// identical fills imported before they were numbered apart (twins): numbered now, before another device can join them
+boot();if(twins(S.trades))save();
+{const used=new Set(S.trades.flatMap(t=>t.pics||[]));setTimeout(()=>picGC(used),4000)}   // the trades as they opened: one deleted in the meantime can still come back with Undo
+// another copy of JOURNAL open on this device (its own tab beside TODAY's) saved: go on from that, or the next save here
+// would undo it
+addEventListener('storage',e=>{if(e.key===KEY)S=load();else if(e.key===AK)U.acct=e.newValue||'all';else return;render();UI.replan()});
 // another ISIONXXX app can send you straight to an action here (REWIRE's LOG buttons): #do=<action> or a message
 // 'today' (from TODAY's rings and timeline): drop any card filters and show just today, as a chip you can clear
 // TODAY adds up every account (its plan's weekly review too): sent to see its day or its week, an account picked that
 // didn't trade in it, while another did, gives way to all of them until the page next opens
 function doAct(a){if(!/^\w+$/.test(a||''))return;
-  const now=tday(Date.now()),from=a==='today'?now:a==='week'?wkStart(now):'',traded=T=>T.some(t=>tday(t.close)>=from);
+  const now=cur(),from=a==='today'?now:a==='week'?wkStart(now):'',traded=T=>T.some(t=>tday(t.close)>=from);
   if(from&&U.acct!=='all'&&!traded(mine())&&traded(S.trades)){U.acct='all';render()}
-  if(a==='week')return weekForm(wkDefault());if(a==='today'){U.x={};U.range=now;setMonth(Date.now());U.page=0;render();return}const b=document.querySelector(`[data-a="${a}"],[data-act="${a}"]`);if(b)b.click()}
+  if(a==='week')return weekForm(wkDefault());if(a==='note')return noteForm(noteDay());if(a==='today'){U.x={};U.range=now;setMonth(noon(now));U.page=0;render();return}const b=document.querySelector(`[data-a="${a}"],[data-act="${a}"]`);if(b)b.click()}
 // TODAY's Settings › Sample data (ISIONXXX ARCHITECTURE.md 2w): TODAY has asked already, so the sample loads without asking
 // again, then this app says so (TODAY redraws once every app has)
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.isx==='do')doAct(e.data.act);
@@ -1557,7 +1640,7 @@ addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(
 /* ---------- today at a glance (shared hero, timeline and motion from ui.js) ---------- */
 function heroToday(){
   if(!S.trades.length)return '';
-  const t=tday(Date.now()),dd=new Date(t+'T12:00:00'),wkend=dd.getDay()===0||dd.getDay()===6;
+  const t=cur(),dd=new Date(t+'T12:00:00'),M=UI.market(t),c=ymd(new Date());
   // net P&L per trading day; the week runs Monday to Sunday and the month is the calendar month, the same periods as
   // the range filter (and the year the calendar year), so a tile can just switch the dashboard to that range
   // all of it for the account picked on the card (2nn), like the rest of the page
@@ -1569,8 +1652,10 @@ function heroToday(){
   const d0=v=>(v>0?'+':'')+usd0(v);   // whole dollars: the tiles have room for the figure, not the cents
   const tile=(k,label,x,sub)=>({label,value:x.n?d0(x.p):'—',tone:x.n?tone(x.p):'',sub,attrs:{'data-a':'rng','data-v':k,'aria-label':`${label}: ${x.n?usd(x.p,1):'no trades'}. Show ${label.toLowerCase()} below`},on:U.range===k});
   const noted=!!(S.notes[t]||'').trim();
-  return UI.hero({key:'journal',title:'Today',sub:wkend?'Weekend · markets closed':noted?"Today's notes written ✓":T.length?"Today's notes still to write":'No trades yet today',
-    stats:[tile('today','Today',td,td.n?`${pl(td.n,'trade')} · ${w} won`:wkend?'closed':'no trades yet'),
+  return UI.hero({key:'journal',title:'Today',
+    // the evening session is the next day's, so it says which; a holiday and a short session have their name
+    sub:M.shut?`${M.name||'Weekend'} · markets closed`:t!==c?`${wday(t)}'s session, since ${FMT.hm.format(new Date(2000,0,1,S.roll))}`:noted?"Today's notes written ✓":T.length?"Today's notes still to write":M.short?`${M.name} · short session`:'No trades yet today',
+    stats:[tile('today','Today',td,td.n?`${pl(td.n,'trade')} · ${w} won`:M.shut?'closed':'no trades yet'),
       tile('week','Week',wk,wk.d?`${pl(wk.d,'day')} · ${wk.g} green`:'no trades yet'),
       tile('month','Month',mo,mo.d?`${pl(mo.d,'day')} · ${mo.g} green`:'no trades yet'),
       tile('year','Year',yr,yr.d?`${pl(yr.d,'day')} · ${yr.g} green`:'no trades yet')],
@@ -1579,13 +1664,13 @@ function heroToday(){
 }
 // a redraw replaces the button that had focus (calendar arrows, paging, EDIT once its dialog closes): focus goes to its
 // replacement, so the keyboard and VoiceOver keep their place
-let shown=tday(Date.now());   // the trading day on screen
+let shown=cur();   // the trading day on screen
 // a draw in the same run of code as a dialog's close() (a form's Save) is made right after the next frame, the
 // frame that shows the form leaving (UI.held, ARCHITECTURE.md 2b)
 {const r0=render;render=function(...a){if(UI.held?.(()=>render.apply(this,a),r0))return;const f=document.activeElement,sel=f&&f.dataset?.a&&f.closest('#app,#top')?`[data-a="${f.dataset.a}"]`+(f.dataset.v!=null?`[data-v="${CSS.escape(f.dataset.v)}"]`:''):'',i=sel?[...document.querySelectorAll(sel)].indexOf(f):-1;
-  shown=tday(Date.now());r0.apply(this,a);UI.animate($('#app'));UI.animate($('#top'));if(sel&&!f.isConnected)document.querySelectorAll(sel)[i]?.focus({preventScroll:true})};UI.animate($('#top'));UI.animate($('#app'))}
+  shown=cur();r0.apply(this,a);UI.animate($('#app'));UI.animate($('#top'));if(sel&&!f.isConnected)document.querySelectorAll(sel)[i]?.focus({preventScroll:true})};UI.animate($('#top'));UI.animate($('#app'))}
 // a home-screen app can sit open overnight or past the roll hour: back on screen on a new trading day, redraw "today"
-const fresh=()=>{if(!document.hidden&&tday(Date.now())!==shown)render()};document.addEventListener('visibilitychange',fresh);setInterval(fresh,6e4);
+const fresh=()=>{if(!document.hidden&&cur()!==shown)render()};document.addEventListener('visibilitychange',fresh);setInterval(fresh,6e4);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
