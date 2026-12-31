@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-7L3rMcZqWoqhYr9iO7TInm9iEIY81YqYgAWwC+FNmVc='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-EzMeHpCNBzh5oOoqEwXjSLll+u/RSv5yUlv4DKN1Jz8='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -44,6 +44,18 @@ button:hover,select:hover{border-color:var(--accent);color:var(--accent-text)}
 .brand{font-weight:600;font-size:15px;letter-spacing:.06em}
 .acts,.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .bar{padding:14px 0}
+/* the account menu on the Today card (2nn): on the title's row, a long name cut short, and the line under the title
+   across the whole card */
+.ui-hero-top:has(>.acc){flex-wrap:wrap;align-items:center;gap:2px 12px}
+.ui-hero-top:has(>.acc)>div{display:contents}
+.ui-hero-top:has(>.acc) .ui-sub{order:1;flex:0 0 100%;margin-top:0}
+html body .ui-hero-top>select.acc:not([multiple]):not([size]){max-width:calc(100% - 100px);padding-left:16px;border-color:transparent;border-radius:999px!important;background-color:var(--fill);
+  background-position:right 14px center;color:var(--text-primary);font-weight:500;text-overflow:ellipsis;field-sizing:content;cursor:pointer}
+@media (hover:hover){html body .ui-hero-top>select.acc:not([multiple]):not([size]):hover{background-color:var(--fill-2)}}
+html body .ui-hero-top>select.acc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* side by side on a wide screen, a busy day's list is far taller than the tiles: they stay under the title, not spread
+   down the card */
+@media (min-width:700px){.ui-hero{grid-template-rows:auto auto 1fr}}
 
 .g{display:grid;gap:12px;margin-bottom:12px}
 .g4{grid-template-columns:repeat(4,1fr)}.g21{grid-template-columns:2fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
@@ -269,7 +281,6 @@ h1.brand{margin:0}
 </header>
 <div id="top"></div>
 <div class="bar" role="region" aria-label="Filters">
-  <select data-f="acct" aria-label="Account"></select>
   <select data-f="stat" aria-label="Outcome">
     <option value="all">All outcomes</option><option value="win">Wins</option><option value="be">Breakeven</option><option value="loss">Losses</option>
   </select>
@@ -354,6 +365,12 @@ const fixT=t=>({...t,...(picsOf(t).length?{pics:picsOf(t)}:{pics:undefined}),...
 const fixP=p=>({...p,focus:String(p.focus??''),rule:String(p.rule??''),short:String(p.short??''),why:String(p.why??''),loss:+p.loss>0?+p.loss:null,ticks:isO(p.ticks)?p.ticks:{}});
 let S=load();
 const U={acct:'all',stat:'all',range:'all',page:0,month:null,x:{}};   // x: cross-filters set by clicking a card (dres, hour, wd, inst, side)
+// the account the page is about, 'all' or a name (ARCHITECTURE.md 2nn): picked on the Today card and remembered on this
+// device, since iOS closes the app in the background and a sync reloads the page
+const AK='isx.journal.acct',pickA=a=>{U.acct=a;try{if(a==='all')localStorage.removeItem(AK);else localStorage.setItem(AK,a)}catch(e){}};
+try{U.acct=localStorage.getItem(AK)||'all'}catch(e){}
+// its trades (an account whose last trade is gone counts as all of them)
+const mine=()=>{const T=U.acct==='all'?[]:S.trades.filter(t=>t.account===U.acct);return T.length?T:S.trades};
 function load(){
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.trades))return state(s)}catch(e){}
   return state({});
@@ -637,8 +654,19 @@ function xfBar(){
   const el=$('#xf');el.hidden=!c.length;
   el.innerHTML=c.length?`<span>Filtered</span>${c.map(([k,l])=>`<button data-a="xclr" data-v="${k}" aria-label="Remove filter: ${l}"><b>${l}</b> ×</button>`).join('')}${c.length>1?'<button class="clr" data-a="xall">Clear all</button>':''}`:'';
 }
+// the account menu, on the Today card's title row once trades are in two accounts or more. It's one element, put back
+// each time that row is drawn anew ("No trades yet today"), with the focus it had: a keyboard keeps its place. On a phone
+// it isn't focused again, which could open the picker a second time
+const AC=document.createElement('select');AC.className='acc';AC.dataset.f='acct';AC.setAttribute('aria-label','Account');
+function acctMenu(accts,focus){
+  const top=accts.length&&$('#top .ui-hero-top');if(!top)return AC.remove();
+  const h='<option value="all">All accounts</option>'+accts.map(a=>`<option value="${esc(a)}">${esc(a)||'No name'}</option>`).join('');
+  if(AC.was!==h){AC.was=h;AC.innerHTML=h}
+  AC.value=U.acct;
+  if(AC.parentNode!==top){top.append(AC);if(focus&&matchMedia('(hover:hover)').matches)AC.focus({preventScroll:true})}
+}
 function render(){
-  const accts=[...new Set(S.trades.map(t=>t.account))].sort();
+  const accts=[...new Set(S.trades.map(t=>t.account))].sort(),many=accts.length>1;
   if(U.acct!=='all'&&!accts.includes(U.acct))U.acct='all';
   const T=view(),s=stats(T),n=s.n;
   // the outcome cards (Wins, Profit factor, Avg win/loss) leave out the outcome filter, Day wins the day filter
@@ -646,14 +674,15 @@ function render(){
   const pct=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
   const pfx=v=>v==null?'—':v===Infinity?'&infin;':v.toFixed(2),pfT=pfx(s.pf),pfW=pfx(sw.pf),gs=sw.gp+sw.gl,mx=Math.max(sw.aw,sw.al)||1;
   $('[data-f=stat]').value=U.stat;xfBar();
-  $('[data-f=acct]').innerHTML='<option value="all">All accounts</option>'+accts.map(a=>`<option value="${esc(a)}"${a===U.acct?' selected':''}>${esc(a)}</option>`).join('');
   $('[data-f=range]').innerHTML=Object.entries(RANGES).map(([k,v])=>`<option value="${k}"${k===U.range?' selected':''}>${v}</option>`).join('')+(U.range in RANGES?'':`<option value="${U.range}" selected>${dlabel(U.range)}</option>`);
-  // under the filters, only what they don't show: the dates the numbers cover ("Statistics for All Practices — All
-  // time" repeated the two filters right above it)
-  $('#scope').textContent=s.dk.length?(s.dk.length>1?`${dlabel(s.dk[0])} → ${dlabel(s.dk.at(-1))}`:dlabel(s.dk[0])):RANGES[U.range]?'Nothing in this range':dlabel(U.range);
+  // under the filters, only what they don't show: the account picked on the Today card, and the dates the numbers cover
+  // ("Statistics for All Practices — All time" repeated the two filters right above it)
+  $('#scope').textContent=(many&&U.acct!=='all'?`${U.acct||'No name'} · `:'')+(s.dk.length?(s.dk.length>1?`${dlabel(s.dk[0])} → ${dlabel(s.dk.at(-1))}`:dlabel(s.dk[0])):RANGES[U.range]?'Nothing in this range':dlabel(U.range));
 
   // Up next, the session Start would begin, right under Today: the same card in every app (UI.upNext)
+  const af=document.activeElement===AC;
   UI.paint($('#top'),heroToday()+UI.upNext({app:'journal'}),{now:true});
+  acctMenu(many?accts:[],af);
   UI.firstRun(!S.trades.length);
   // nothing in it yet: the welcome card alone, not a page of zeros under filters (UI.firstRun)
   UI.paint($('#app'),!S.trades.length?`<div class="card empty"><p class="h">No trades logged</p><p class="dim">Add a trade, import a CSV, or load a sample: a year of trades from a profitable futures trader.</p><button class="pri" data-a="add">+ Trade</button> <button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`:`
@@ -726,8 +755,8 @@ const most=a=>{const c={};a.forEach(v=>c[v]=(c[v]||0)+1);return a.reduceRight((b
 function tradeForm(t,from){
   // a new trade starts from my usual: the market (NQ, ES…) and size I traded most in my last 20 trades, in the latest
   // contract month I used for it (so a roll carries over at once), the account I used last, and the fees of my last
-  // trade in that market
-  const R=[...S.trades].sort((a,b)=>a.close-b.close),L20=R.slice(-20),last=R.at(-1)||{},now=Date.now();
+  // trade in that market. With an account picked on the Today card, all of it from that account's trades
+  const byClose=(a,b)=>a.close-b.close,R=[...S.trades].sort(byClose),L20=[...mine()].sort(byClose).slice(-20),last=L20.at(-1)||{},now=Date.now();
   const rt=most(L20.map(x=>root(x.contract))),same=L20.filter(x=>root(x.contract)===rt),ref=same.at(-1)||last;
   // "Log again" (from): the market, side, size, account and costs of that trade, for new prices and times now
   // ($ per point from the market, as for any new trade: an imported 1 isn't carried over)
@@ -809,7 +838,9 @@ function tradeForm(t,from){
     if(add.length)try{await PIC.put(add)}catch(x){keep=pics.filter(id=>!fresh.has(id));toast('The pictures couldn\'t be saved on this device')}
     const gone=(t?.pics||[]).filter(id=>!keep.includes(id));if(gone.length)PIC.del(gone).catch(()=>{});
     const x=t&&S.trades.find(y=>y.id===t.id);
-    if(x){Object.assign(x,v);if(keep.length)x.pics=keep;else delete x.pics;untag(x)}else S.trades.push(untag({id:uid(),...v,...(keep.length?{pics:keep}:{})}));
+    if(x){Object.assign(x,v);if(keep.length)x.pics=keep;else delete x.pics;untag(x)}
+    // a new one under another account than the card's: the card goes to that account, so the trade is there to see
+    else{S.trades.push(untag({id:uid(),...v,...(keep.length?{pics:keep}:{})}));if(U.acct!=='all')pickA(v.account)}
     save();dlg.close();setMonth(v.close);render();
   });
   dlg.showModal();
@@ -850,16 +881,16 @@ async function importCSV(txt){
   const P=['buyprice','sellprice','boughttimestamp','soldtimestamp'].map(h=>H.indexOf(h)),perf=P.every(i=>i>=0);
   const miss=['close','contract','entry','exit'].filter(k=>c[k]<0&&!(perf&&k!=='contract'));
   if(miss.length)return toast('Missing column: '+miss.join(', '));
-  // no account column: file the trades under the account you used last, if there is one
+  // no account column: file the trades under the account picked on the Today card, or the one you used last
   let acct='DEFAULT';
   if(c.account<0){const lt=S.trades.reduce((a,t)=>!a||t.close>a.close?t:a,null);
-    const v=await UI.ask({title:'Which account?',body:'This file has no account column. File these trades under:',value:lt?lt.account:'DEFAULT',ok:'Import'});
+    const v=await UI.ask({title:'Which account?',body:'This file has no account column. File these trades under:',value:U.acct!=='all'?U.acct:lt?lt.account:'DEFAULT',ok:'Import'});
     if(v===null)return;acct=v||'DEFAULT'}
   // a row is a duplicate of a trade already here (times to the second: my CSV export drops the milliseconds). Each one
   // here cancels one row, so a fill split in two at the same price and second still comes in as two trades
   const key=t=>[Math.floor(t.close/1000),t.account,t.contract,t.side,t.qty,t.entry,t.exit].join('|'),had={},unk=new Set();
   S.trades.forEach(t=>{const k=key(t);had[k]=(had[k]||0)+1});
-  let add=0,skip=0,last=0;
+  let add=0,skip=0,last=0;const to=new Set();   // the accounts the new trades are in
   rows.slice(1).forEach(r=>{
     const g=k=>c[k]<0?'':(r[c[k]]||'').trim();
     const contract=g('contract').toUpperCase();let close,entry,exit,op,side;
@@ -874,9 +905,10 @@ async function importCSV(txt){
       open:isFinite(op)?op:close-secs(g('dur'))*1000,close,mult:m>0?m:sp||1,fee:Math.abs(num(g('fee')))||0,comm:Math.abs(num(g('comm')))||0,note:g('note'),
       setup:tg(g('setup')),mistakes:[...new Set(g('mistakes').split(/[;|]/).map(tg).filter(Boolean))].slice(0,TMAX)};untag(t);
     if(had[key(t)]>0){had[key(t)]--;skip++;return}
-    S.trades.push(t);add++;last=Math.max(last,close);
+    S.trades.push(t);add++;last=Math.max(last,close);to.add(t.account);
   });
-  if(add){save();setMonth(last);render()}
+  // new trades outside the account on the card: it goes to theirs, or to all accounts when they are in several
+  if(add){if(U.acct!=='all'&&(to.size>1||!to.has(U.acct)))pickA(to.size>1?'all':[...to][0]);save();setMonth(last);render()}
   toast(`Imported ${add} · skipped ${skip}`+(unk.size?` · set $/point for ${[...unk].join(', ')}`:''));
 }
 function exportCSV(){
@@ -1457,7 +1489,7 @@ const ACT={
   // the backup carries the trades' pictures (as data: URLs) when there are any
   bak:async()=>{const pics=await picsOut();dl(`journal-backup-${ymd(new Date())}.json`,JSON.stringify(Object.keys(pics).length?{...S,pics}:S),'application/json')},
   clear:()=>UI.confirm({title:'Delete everything?',body:'All trades, notes and plans on this device are deleted. Back up first if you might want them.',ok:'Delete all',danger:true})
-    .then(ok=>{if(ok){S=state({roll:S.roll,maxLoss:S.maxLoss});save();PIC.clear().catch(()=>{});U.range='all';boot()}}),
+    .then(ok=>{if(ok){S=state({roll:S.roll,maxLoss:S.maxLoss});save();PIC.clear().catch(()=>{});U.range='all';pickA('all');boot()}}),
   prev:()=>shift(-1),next:()=>shift(1),tod:()=>{setMonth(Date.now());render()},
   day:v=>{U.range=U.range===v?'all':v;U.page=0;render()},
   rng:v=>{U.range=U.range===v?'all':v;U.page=0;render()},   // the Today card's period tiles; tap again for all time
@@ -1487,6 +1519,7 @@ document.addEventListener('change',e=>{
   if(k==='roll'){S.roll=+e.target.value;save()}
   // a new max loss in Settings also moves today's plan, unless I set that day's line myself
   else if(k==='maxl'){const v=+e.target.value,d=pmDay(),p=S.plans[d],old=premkt(d).loss;S.maxLoss=v>0?r2(v):null;if(p&&p.loss===old)p.loss=premkt(d).loss;save()}
+  else if(k==='acct')pickA(e.target.value);
   else U[k]=e.target.value;
   U.page=0;render();
 });
@@ -1504,12 +1537,17 @@ $('#file').addEventListener('change',async e=>{
   }catch(x){toast('Not a valid backup file')}
 });
 
-function boot(){setMonth(S.trades.length?Math.max(...S.trades.map(t=>t.close)):Date.now());render()}
+function boot(){const T=mine();setMonth(T.length?Math.max(...T.map(t=>t.close)):Date.now());render()}
 boot();{const used=new Set(S.trades.flatMap(t=>t.pics||[]));setTimeout(()=>picGC(used),4000)}   // the trades as they opened: one deleted in the meantime can still come back with Undo
 UI.planner('journal',[KEY],planRows);
 // another ISIONXXX app can send you straight to an action here (REWIRE's LOG buttons): #do=<action> or a message
 // 'today' (from TODAY's rings and timeline): drop any card filters and show just today, as a chip you can clear
-function doAct(a){if(!/^\w+$/.test(a||''))return;if(a==='week')return weekForm(wkDefault());if(a==='today'){U.x={};U.range=tday(Date.now());setMonth(Date.now());U.page=0;render();return}const b=document.querySelector(`[data-a="${a}"],[data-act="${a}"]`);if(b)b.click()}
+// TODAY adds up every account (its plan's weekly review too): sent to see its day or its week, an account picked that
+// didn't trade in it, while another did, gives way to all of them until the page next opens
+function doAct(a){if(!/^\w+$/.test(a||''))return;
+  const now=tday(Date.now()),from=a==='today'?now:a==='week'?wkStart(now):'',traded=T=>T.some(t=>tday(t.close)>=from);
+  if(from&&U.acct!=='all'&&!traded(mine())&&traded(S.trades)){U.acct='all';render()}
+  if(a==='week')return weekForm(wkDefault());if(a==='today'){U.x={};U.range=now;setMonth(Date.now());U.page=0;render();return}const b=document.querySelector(`[data-a="${a}"],[data-act="${a}"]`);if(b)b.click()}
 // TODAY's Settings › Sample data (ISIONXXX ARCHITECTURE.md 2w): TODAY has asked already, so the sample loads without asking
 // again, then this app says so (TODAY redraws once every app has)
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.isx==='do')doAct(e.data.act);
@@ -1522,8 +1560,9 @@ function heroToday(){
   const t=tday(Date.now()),dd=new Date(t+'T12:00:00'),wkend=dd.getDay()===0||dd.getDay()===6;
   // net P&L per trading day; the week runs Monday to Sunday and the month is the calendar month, the same periods as
   // the range filter (and the year the calendar year), so a tile can just switch the dashboard to that range
-  const D={},N={};S.trades.forEach(x=>{const k=tday(x.close);D[k]=(D[k]||0)+net(x);N[k]=(N[k]||0)+1});
-  const ws=(d=>{d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)})(new Date(dd)),T=S.trades.filter(x=>tday(x.close)===t).sort((a,b)=>a.close-b.close);
+  // all of it for the account picked on the card (2nn), like the rest of the page
+  const A=mine(),D={},N={};A.forEach(x=>{const k=tday(x.close);D[k]=(D[k]||0)+net(x);N[k]=(N[k]||0)+1});
+  const ws=(d=>{d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)})(new Date(dd)),T=A.filter(x=>tday(x.close)===t).sort((a,b)=>a.close-b.close);
   const per=f=>{const k=Object.keys(D).filter(f);return{p:r2(k.reduce((a,d)=>a+D[d],0)),n:k.reduce((a,d)=>a+N[d],0),d:k.length,g:k.filter(d=>D[d]>0).length}};
   const td=per(d=>d===t),wk=per(d=>d>=ws&&d<=t),mo=per(d=>d.slice(0,7)===t.slice(0,7)&&d<=t),yr=per(d=>d.slice(0,4)===t.slice(0,4)&&d<=t),w=T.filter(x=>net(x)>0).length;
   const pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`,tone=v=>v>0?'pos':v<0?'neg':'';
