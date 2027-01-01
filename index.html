@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-dg0sN81ODSqtwgs9QHpoCCVijvajGkDMkOzXUAh2Iiw='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-lrbgZdt7Jy5Rqwk9jLkvNG302GHHMgJvxG7cLxTgklY='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -1285,7 +1285,7 @@ function reviewForm(day){
   const D=rvDays();if(!D.length)return toast('No trades to review yet');
   day=D.includes(day)?day:rvDefault();const i=D.indexOf(day);
   dlg.classList.add('rvd');dlg.addEventListener('close',()=>dlg.classList.remove('rvd'),{once:true});
-  dlg.innerHTML=`<div class="rvh"><h3>Daily review · ${dlabel(day)}</h3><button type="button" class="rvw" data-a="wkgo" data-v="${wkStart(day)}" aria-label="This day's week: the weekly review">Week</button>
+  dlg.innerHTML=`<div class="rvh"><h3>Daily review · <span class="ui-nb">${dlabel(day)}</span></h3><button type="button" class="rvw" data-a="wkgo" data-v="${wkStart(day)}" aria-label="This day's week: the weekly review">Week</button>
     <button type="button" data-a="rvgo" data-v="${D[i-1]||''}" ${i>0?'':'disabled'} aria-label="Previous trading day">&lt;</button><button type="button" data-a="rvgo" data-v="${D[i+1]||''}" ${i<D.length-1?'':'disabled'} aria-label="Next trading day">&gt;</button></div>
     <div id="rvb">${review(day)}</div>
     <div class="fa2"><span><button type="button" data-a="rvcopy">Copy</button></span><button type="button" data-a="rvnote" data-v="${day}">Write notes</button><button type="button" class="pri" data-a="x">Done</button></div>`;
@@ -1671,7 +1671,9 @@ let shown=cur();   // the trading day on screen
   shown=cur();r0.apply(this,a);UI.animate($('#app'));UI.animate($('#top'));if(sel&&!f.isConnected)document.querySelectorAll(sel)[i]?.focus({preventScroll:true})};UI.animate($('#top'));UI.animate($('#app'))}
 // a home-screen app can sit open overnight or past the roll hour: back on screen on a new trading day, redraw "today"
 const fresh=()=>{if(!document.hidden&&cur()!==shown)render()};document.addEventListener('visibilitychange',fresh);setInterval(fresh,6e4);
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+// at once if the page has loaded: this script waits for the database, so with a year of data it starts after the page's load
+// event, and the worker that makes the app open offline was never registered on a new device
+if('serviceWorker' in navigator){const sw=()=>navigator.serviceWorker.register('sw.js').catch(()=>{});document.readyState==='complete'?sw():addEventListener('load',sw)}
 </script>
 </body>
 </html>
