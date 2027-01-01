@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-KBz/sFd2dVqaDuxYpedflyjq6l8Mmk6j9qlvKVbwX9w='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-tdGTer5+OIhGqXwBFrfib4qWBuCzKlV3NoluMkyZCdY='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -960,19 +960,24 @@ async function importCSV(txt){
       setup:tg(g('setup')),mistakes:[...new Set(g('mistakes').split(/[;|]/).map(tg).filter(Boolean))].slice(0,TMAX)};untag(t);
     F.push(t);
   });
-  // a row is a duplicate of a trade already here (times to the second: my CSV export drops the milliseconds). Each one
-  // here cancels one row, so a fill split in two at the same price and second still comes in as two trades
-  const key=t=>[Math.floor(t.close/1000),t.account,code(t.contract),t.side,t.qty,t.entry,t.exit].join('|');
-  const fresh=()=>{const had={};S.trades.forEach(t=>{const k=key(t);had[k]=(had[k]||0)+1});return F.filter(t=>{const k=key(t);return had[k]>0?(had[k]--,false):true})};
+  // a row is a trade already here when all of this is the same (times to the second: my CSV export drops the
+  // milliseconds). Each one here answers for one row, so a fill split in two at the same price and second still comes in
+  // as two trades. One under DEFAULT came from a file without accounts: it's the same trade as a row that has one now,
+  // not a second one. The same fills under two named accounts are two trades
+  const fp=t=>[Math.floor(t.close/1000),code(t.contract),t.side,t.qty,t.entry,t.exit].join('|'),bare=t=>!(t.fee+t.comm>0);
+  const here=()=>{const Q=new Map(),by=new Map();S.trades.forEach(t=>{const k=t.account+'|'+fp(t),q=Q.get(k);q?q.push(t):Q.set(k,[t])});
+    for(const a of [null,'DEFAULT'])F.forEach(t=>{const h=!by.has(t)&&Q.get((a||t.account)+'|'+fp(t))?.shift();if(h)by.set(t,h)});return by};
   // what the file leaves out (ARCHITECTURE.md 2xx). The account, when it has no column for it: the one picked on the
-  // Today card, or the one used last. And what a contract costs, when no row has a fee: Tradovate's files have no column
+  // Today card, the one that has some of these trades already, or the one used last. And what a contract costs, when no row has a fee: Tradovate's files have no column
   // for them, and NinjaTrader's say $0 until it's given a commission template. The net counts the fees, so without them
   // it was the gross. A market's last trade that had fees (my own, not the sample's) gives what is asked for a start, and
   // a file with no such column takes it without asking
   const smp=UI.sampleIn('journal',S.trades),paid=book().filter(t=>t.fee+t.comm>0&&!smp.has(t.id)),R={};
   const rate=(m,a)=>{const k=m+'|'+a;if(k in R)return R[k];const P=paid.filter(t=>t.rt===m),x=P.filter(t=>t.account===a).at(-1)||P.at(-1);return R[k]=x?Math.round((x.fee+x.comm)/x.qty*1e4)/1e4:null};
-  const noA=c.account<0,lt=book().at(-1),a0=U.acct!=='all'?U.acct:lt?lt.account:'DEFAULT';if(noA)F.forEach(t=>t.account=a0);
-  const N=noA?F:fresh(),M=[...new Set(N.map(t=>root(t.contract)))],free=N.length>0&&F.every(t=>!t.fee&&!t.comm);
+  const noA=c.account<0,lt=book().at(-1),has={};
+  if(noA){const r=new Set(F.map(fp));S.trades.forEach(t=>{if(t.account!=='DEFAULT'&&r.has(fp(t)))has[t.account]=(has[t.account]||0)+1})}
+  const a0=U.acct!=='all'?U.acct:Object.keys(has).sort((x,y)=>has[y]-has[x])[0]||(lt?lt.account:'DEFAULT');if(noA)F.forEach(t=>t.account=a0);
+  const in0=here(),N=noA?F:F.filter(t=>!in0.has(t)||bare(in0.get(t))),M=[...new Set(N.map(t=>root(t.contract)))],free=N.length>0&&F.every(t=>!t.fee&&!t.comm);
   const ask=free&&(noA||FC.length>0||c.comm>=0||N.some(t=>rate(root(t.contract),t.account)===null));
   if(N.length&&(noA||ask)){
     const money='Your net counts the fees: what does one contract cost you, buy and sell together?';
@@ -983,16 +988,23 @@ async function importCSV(txt){
     if(noA){const a=v.shift()||'DEFAULT';F.forEach(t=>t.account=a)}
     if(ask)M.forEach((m,i)=>{const f=Math.abs(num(v[i]))||0;F.forEach(t=>{if(root(t.contract)===m)R[m+'|'+t.account]=f})})}
   if(free)F.forEach(t=>t.fee=r2((rate(root(t.contract),t.account)||0)*t.qty));
-  const T=fresh(),add=T.length,skip=F.length-add,to=new Set(T.map(t=>t.account)),was=U.acct;let last=0;for(const t of T){S.trades.push(t);last=Math.max(last,t.close)}
-  // new trades outside the account on the card: it goes to theirs, or to all accounts when they are in several
-  if(add){if(U.acct!=='all'&&(to.size>1||!to.has(U.acct)))pickA(to.size>1?'all':[...to][0]);save();setMonth(last);render()}
+  // one already here gets what it was imported without: its account, and its fees
+  const got=here(),T=F.filter(t=>!got.has(t)),back=new Map(),to=new Set(T.map(t=>t.account)),cost=[...T],gave=new Set();
+  got.forEach((h,t)=>{const o={};
+    if(h.account!==t.account){o.account=h.account;h.account=t.account;gave.add('account')}
+    if(bare(h)&&!bare(t)){o.fee=h.fee;o.comm=h.comm;h.fee=t.fee;h.comm=t.comm;cost.push(t);gave.add('fees')}
+    if(Object.keys(o).length){back.set(h.id,o);to.add(h.account)}});
+  const add=T.length,skip=F.length-add,upd=back.size,was=U.acct;let last=0;for(const t of T){S.trades.push(t);last=Math.max(last,t.close)}
+  // trades outside the account on the card: it goes to theirs, or to all accounts when they are in several
+  if(add||upd){if(U.acct!=='all'&&(to.size>1||!to.has(U.acct)))pickA(to.size>1?'all':[...to][0]);save();if(add)setMonth(last);render()}
   // what was left out, and why: one already here, or a row whose date, price or contract can't be read. Fees it took
   // from my last trades without asking are said; and a whole import taken back is one tap, not a deletion for each trade
-  const c1=new Set(T.map(t=>rate(root(t.contract),t.account))),say=(add?`Imported ${pls(add,'trade')}`:'Nothing new to import')+(add&&free&&!ask?` · ${c1.size===1?usd([...c1][0])+' fees a contract':'fees'} as last time`:'')+
-    (skip?` · ${skip} already here`:'')+(bad?` · ${pls(bad,'row')} couldn't be read`:'')+(unk.size?` · set $/point for ${[...unk].join(', ')}`:'');
-  if(!add)return toast(say);
+  const c1=new Set(cost.map(t=>rate(root(t.contract),t.account))),now=`, ${upd<skip?upd+' ':''}now with ${upd===1?'its':'their'} ${['account','fees'].filter(x=>gave.has(x)).join(' and ')}`;
+  const say=(add?`Imported ${pls(add,'trade')}`:'Nothing new to import')+(cost.length&&free&&!ask?` · ${c1.size===1?usd([...c1][0])+' fees a contract':'fees'} as last time`:'')+
+    (skip?` · ${skip} already here${upd?now:''}`:'')+(bad?` · ${pls(bad,'row')} couldn't be read`:'')+(unk.size?` · set $/point for ${[...unk].join(', ')}`:'');
+  if(!add&&!upd)return toast(say);
   const mine1=new Set(T.map(t=>t.id));
-  UI.undo(say,()=>{S.trades=S.trades.filter(t=>!mine1.has(t.id));if(U.acct!==was)pickA(was);save();render()},{ms:1e4});
+  UI.undo(say,()=>{S.trades=S.trades.filter(t=>!mine1.has(t.id));S.trades.forEach(t=>Object.assign(t,back.get(t.id)));if(U.acct!==was)pickA(was);save();render()},{ms:1e4});
 }
 function exportCSV(){
   const on=new Set(UI.filter('log',LOGC,()=>{U.page=0;render()}).apply(view()).map(t=>t.id)),T=view().filter(t=>on.has(t.id));if(!T.length)return toast('Nothing to export');
