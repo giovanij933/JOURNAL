@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-tdGTer5+OIhGqXwBFrfib4qWBuCzKlV3NoluMkyZCdY='; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-vtbDO042/giDCdir93hkeyV4AKDZVdbSINpMjwkQBns=' 'sha256-U04Jl8ZfrPxuaBWkMaG7sM8iwrELZopBvUD/LIGH3Cc='; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
@@ -84,7 +84,7 @@ html body .ui-hero-top>select.acc:focus-visible{outline:2px solid var(--accent);
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,.9fr);gap:4px}
 .dw{font-size:12px;color:var(--dim);text-align:center;padding:4px 0}
 .cd{min-height:66px;padding:6px;border:1px solid var(--line);background:var(--raised);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:11px;letter-spacing:0;color:var(--dim);overflow:hidden}
-.cd b{font-size:12px}.cd em{font-style:normal;font-size:10px}.cd .ts{display:none}
+.cd b{font-size:12px;white-space:nowrap}.cd em{font-style:normal;font-size:10px}.cd .ts{display:none}
 .cd.we,.cd.off{background:repeating-linear-gradient(135deg,var(--raised) 0 6px,var(--border-soft) 6px 7px)}
 .cd.off{border-color:transparent;opacity:.5}
 .cd.p{background:var(--success-soft);border-color:var(--success-line)}
@@ -111,7 +111,7 @@ html body .ui-hero-top>select.acc:focus-visible{outline:2px solid var(--accent);
 .lg.on,.ev.on{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
 .gauge path.pick:hover{filter:brightness(1.3)}.gauge path.off,.chart .off{opacity:.25}
 .chart rect.pick:hover{filter:brightness(1.35)}.chart .hit{fill:transparent}.chart .hit:hover{fill:var(--accent-soft)}
-.xf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 12px}
+.xf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 12px}.xf[hidden]{display:none}
 .xf span{color:var(--dim);font-size:12px;margin-right:2px}
 .xf button{border-color:var(--accent);color:var(--accent-text);padding:5px 8px}.xf button b{font-weight:600}.xf .clr{border-color:var(--line2);color:var(--dim)}
 .nd{height:160px;display:grid;place-items:center;color:var(--dim);letter-spacing:.06em;font-size:11px}
@@ -180,13 +180,12 @@ html body #dlg #tf input.tmx{flex:1 1 120px;min-width:0;height:32px;min-height:3
 /* tap the picture for it at twice the width, to scroll round; tap again to fit */
 .pvi.zoom{display:block;overflow:auto;max-height:calc(100vh - 220px)}
 .pvi.zoom img{width:200%;max-width:none;max-height:none;cursor:zoom-out}
-/* a trade's mistakes beside its note's star; a phone has them on the row's second line */
-.lmk{margin-right:6px}
-@media (max-width:640px){button.tpb{width:38px;height:28px;margin-right:4px}.lmk{display:none}}
-/* a narrow phone: where the word wouldn't fit beside a picture (under 390 px, or under 401 px with a note's * too), the
-   side is the arrow alone, the word kept for screen readers, rather than cut to "Lo…" */
+/* a trade's mistakes and its note, in words at the row's end; a two-line row has them on its second line */
+.lmk{margin-right:10px}
+@media (max-width:1000px){button.tpb{width:38px;height:28px;margin-right:4px}.lmk{display:none}}
+/* a narrow phone: where the word wouldn't fit beside a picture (under 390 px), the side is the arrow alone, the word kept
+   for screen readers, rather than cut to "Lo…" */
 @media (max-width:389px){table.ui-lg tr:has(.tpb) .sdw{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
-@media (max-width:400px){table.ui-lg tr:has(.tpb):has(.amb) .sdw{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
 .pvi p{max-width:420px;margin:0;padding:24px;text-align:center;line-height:1.5}
 /* a trade with more than one: ‹ › on the picture's sides and which one it is under it */
 .pvw{position:relative}
@@ -243,7 +242,7 @@ dialog.rvd .rv button.wko,dialog.rvd .rvh .rvw{border-radius:999px;padding:9px 1
   body{padding-left:10px;padding-right:10px}
   .g4,.fgrid{grid-template-columns:1fr}
   #tf .fgrid.tf2{grid-template-columns:1fr 1fr}
-  .cal{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}.cd{min-height:50px;padding:3px}.cd>span{white-space:nowrap}.cd b{font-size:10px;letter-spacing:-.02em}
+  .cal{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}.cd{min-height:50px;padding:3px 0}.cd>span{white-space:nowrap}.cd b{font-size:10px;letter-spacing:-.02em}
   /* a phone's cell is about 34 px inside: "-$1,295" needs 42, "-$1.3k" 33; "3 trades" 40, "3 tr" 16 (an empty week's "—" stays out) */
   .cd em{font-weight:500;white-space:nowrap}.cd .tl,.cd em:only-child{display:none}.cd .ts{display:inline}
   .eqs{gap:14px}
@@ -251,6 +250,7 @@ dialog.rvd .rv button.wko,dialog.rvd .rvh .rvw{border-radius:999px;padding:9px 1
 }
 /* the narrowest phones (an iPhone in Display Zoom is 320 px): room for a day of four figures and a year of six */
 @media(max-width:359px){dialog.rvd .rv button.wkd{grid-template-columns:1fr auto auto}.rv .wkd .wbr{display:none}}
+@media(min-width:1001px) and (max-width:1130px){.cd .tl{display:none}.cd .ts{display:inline}}
 @media(max-width:340px){.cd b{font-size:9px}html body .ui-stats .ui-stat b{font-size:17px}}
 h1.brand{margin:0}
 .cd.p,.cd.n{color:var(--tx)}.cd.p em,.cd.n em{color:color-mix(in srgb,var(--tx) 74%,transparent)}.cd.p.now>span,.cd.n.now>span{color:var(--tx);text-decoration:underline;text-underline-offset:2px}
@@ -334,9 +334,10 @@ const dlabel=s=>FMT.dmy.format(pd(s));
 const tfmt=ms=>FMT.dt.format(ms);
 const usd=(v,plus)=>(v<0?'−':plus&&v>0?'+':'')+'$'+FMT.n2.format(Math.abs(v));
 const HRS=[];   // the 24 hour labels ("9 AM"), each made once
+const cnt=n=>n<1e3?String(n):n.toLocaleString('en-US');   // a count: 1,260 trades
 const usd0=v=>{const r=Math.round(Math.abs(v));return (v<0&&r?'−':'')+'$'+r.toLocaleString('en-US')};
 // four figures and up in thousands, for a phone's calendar cell: $1.3k, -$12k
-const usdk=v=>{const a=Math.round(Math.abs(v));return a<1000?usd0(v):(v<0?'-$':'$')+(a/1e3).toFixed(a<9950?1:0).replace(/\.0$/,'')+'k'};
+const usdk=v=>{const a=Math.round(Math.abs(v));return a<1000?usd0(v):(v<0?'−$':'$')+(a/1e3).toFixed(a<9950?1:0).replace(/\.0$/,'')+'k'};
 const px=v=>{const s=String(v);return s.includes('.')&&s.split('.')[1].length>2?s:v.toFixed(2)};
 const cls=v=>v>0?'pos':v<0?'neg':'dim';
 const dur=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?h+'h'+(m?` ${m}m`:''):m?m+'m'+(x?` ${x}s`:''):x+'s'};
@@ -571,12 +572,14 @@ function line(vals,c,at){
 function bars(vals,signed,at){const B=bucket(vals,60);return bars0(B.v,signed,at&&(i=>at(...B.r[i])))+cap(B.k)}
 // Time of day: only the hours that were traded, with an hour either side and six at the least. All 24 left the trading
 // session a few thin bars in a mostly empty card. Each bar keeps its own hour for the filter (at gets the hour, not the
-// bar's place), and each gets a label under it, every second or third one when there are many
+// bar's place), and each gets a label under it, every second or third one when there are many. AM and PM are said once
+// each, where they start: with one on every label, "10 AM" and "11 AM" ran into each other on a phone
 function hrBars(H,hr,at){
   const t=H.map((v,i)=>v?i:-1).filter(i=>i>=0);let a=t.length?Math.max(0,t[0]-1):0,b=t.length?Math.min(23,t.at(-1)+1):23;
   while(b-a<5){if(a>0)a--;if(b-a<5&&b<23)b++}
   const n=b-a+1,ev=n>16?4:n>10?2:1;
-  return bars0(H.slice(a,b+1),1,i=>at(a+i))+`<div class="hl" style="grid-template-columns:repeat(${n},1fr)">${H.slice(a,b+1).map((_,i)=>`<span>${i%ev?'':hr(a+i)}</span>`).join('')}</div>`;
+  let half='';const lab=h=>{const[t,m='']=hr(h).split(/\s/),s=m===half?t:hr(h);half=m;return s};
+  return bars0(H.slice(a,b+1),1,i=>at(a+i))+`<div class="hl" style="grid-template-columns:repeat(${n},1fr)">${H.slice(a,b+1).map((_,i)=>`<span>${i%ev?'':lab(a+i)}</span>`).join('')}</div>`;
 }
 function bars0(vals,signed,at){
   const w=600,h=160,p=6,n=vals.length;if(!vals.some(Boolean))return ND;
@@ -599,7 +602,7 @@ const xon=f=>{const[k,v]=f.split(':');return xval(k)!=null&&String(xval(k))===v}
 const lg=(dot,label,a,b='',f)=>`<div class="lg${f?' pick'+(xon(f)?' on':''):''}"${f?` role="button" tabindex="0" aria-pressed="${xon(f)}" data-a="xf" data-v="${f}"`:''}><i class="dot ${dot}"></i><span>${label}</span><b>${a}</b><em>${b}</em></div>`;
 const ev=(label,val,v,a,f)=>`<div class="ev${a||f?' pick':''}${f&&xon(f)?' on':''}"${a?` role="button" tabindex="0" ${a}`:f?` role="button" tabindex="0" aria-pressed="${xon(f)}" data-a="xf" data-v="${f}"`:''}><span><i class="dot ${v>0?'bgp':v<0?'bgn':'bgd'}"></i> ${label}</span><b class="${v>0?'pos':v<0?'neg':''}">${val}</b></div>`;
 const kv=(k,v)=>`<div><span class="k">${k}</span><b>${v}</b></div>`;
-const fx=v=>v==null?'—':v.toFixed(2);
+const fx=v=>v==null?'—':v.toFixed(2).replace('-','−');
 
 function calendar(){
   // weeks run Monday to Sunday, so the Week column matches the Today card's trading week
@@ -627,7 +630,7 @@ function calendar(){
    <div>Winning: <b class="pos">${wd}</b> &nbsp; Losing: <b class="neg">${ld}</b></div></div>
   <div class="cal">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun','Week'].map(d=>`<div class="dw">${d}</div>`).join('')}${h}</div>
   <div class="calf"><div><button data-a="prev" aria-label="Previous month">&lt;</button> <b>${new Date(y,m,1).toLocaleDateString('en-US',{month:'long',year:'numeric'})}</b> <button data-a="next" aria-label="Next month">&gt;</button> <button data-a="tod">Today</button> <button data-a="week">Week</button></div>
-   <span class="dim">${td} trading day${td===1?'':'s'} · ${nT} trade${nT===1?'':'s'}</span></div></div>`;
+   <span class="dim">${td} trading day${td===1?'':'s'} · ${cnt(nT)} trade${nT===1?'':'s'}</span></div></div>`;
 }
 
 // the log's columns, for sorting and filtering (UI.filter); the last column holds the row's buttons
@@ -644,8 +647,8 @@ function table(T){
    <td class="ln">${t.side==='Short'?'<span class="sd-s" aria-hidden="true">&#9662;</span> <span class="sdw">Short</span>':'<span class="sd-l" aria-hidden="true">&#9652;</span> <span class="sdw">Long</span>'}</td><td class="r">${t.qty}</td><td class="r">${px(t.entry)}</td><td class="r">${px(t.exit)}</td>
    <td>${dur((t.close-t.open)/1000)}</td><td class="r">${usd(t.fee)}</td><td class="r">${usd(t.comm)}</td>
    <td class="r lk"><b class="${cls(t.pnl)}">${usd(t.pnl,1)}</b></td>
-   <td class="lp">${UI.segs([d?UI.tm(t.close):tfmt(t.close),`${t.qty!==1?t.qty+' @ ':''}${px(t.entry)} → ${px(t.exit)}`,(t.close-t.open)<6e4?dur((t.close-t.open)/1000):Math.round((t.close-t.open)/6e4)+'m',t.mistakes?.length&&`<span class="neg">${pls(t.mistakes.length,'mistake')}</span>`])}</td>
-   <td class="r la">${t.mistakes?.length?`<span class="neg lmk" title="${esc(t.mistakes.join(', '))}">${pls(t.mistakes.length,'mistake')}</span>`:''}${t.note?`<span class="amb" title="${esc(t.note)}">*</span> `:''}${t.pics?.length?picBtn(t):''}<button type="button" class="ui-lgagain" data-a="again" data-v="${t.id}" hidden>Log again</button><button type="button" class="ui-lgdel" data-a="del" data-v="${t.id}" hidden>Delete</button><button class="ui-open" data-a="edit" data-v="${t.id}" aria-label="Edit the ${esc(t.contract)} trade, ${tfmt(t.close)}"></button></td></tr>`});
+   <td class="lp">${UI.segs([d?UI.tm(t.close):tfmt(t.close),`${t.qty!==1?t.qty+' @ ':''}${px(t.entry)} → ${px(t.exit)}`,(t.close-t.open)<6e4?dur((t.close-t.open)/1000):Math.round((t.close-t.open)/6e4)+'m',t.mistakes?.length&&`<span class="neg">${pls(t.mistakes.length,'mistake')}</span>`,t.note&&'note'])}</td>
+   <td class="r la">${t.mistakes?.length?`<span class="neg lmk" title="${esc(t.mistakes.join(', '))}">${pls(t.mistakes.length,'mistake')}</span>`:''}${t.note?`<span class="dim lmk" title="${esc(t.note)}">note</span>`:''}${t.pics?.length?picBtn(t):''}<button type="button" class="ui-lgagain" data-a="again" data-v="${t.id}" hidden>Log again</button><button type="button" class="ui-lgdel" data-a="del" data-v="${t.id}" hidden>Delete</button><button class="ui-open" data-a="edit" data-v="${t.id}" aria-label="Edit the ${esc(t.contract)} trade, ${tfmt(t.close)}"></button></td></tr>`});
   U.page=L.page;   // the page shown, kept within the pages there are
   return `<div class="card"><div class="rowh"><p class="h">Log</p><button data-a="csv">Export CSV</button></div>
   <div class="tw" tabindex="0" role="region" aria-label="Table"><table class="ui-lg"><thead><tr>${LOGC.map((c,i)=>c?`<th${c.type==='num'&&!c.left?' class="r"':''}>${F.th(i)}</th>`:'<th><span class="ui-sr">Actions</span></th>').join('')}</tr></thead>
@@ -726,9 +729,9 @@ function render(){
   // nothing in it yet: the welcome card alone, not a page of zeros under filters (UI.firstRun)
   UI.paint($('#app'),!S.trades.length?`<div class="card empty"><p class="h">No trades logged</p><p class="dim">Add a trade, import a CSV, or load a sample: a year of trades from a profitable futures trader.</p><button data-a="imp">Import</button> <button data-a="sample">Load sample</button></div>`:`
 <section class="g g4">
- <div class="card"><p class="h">Wins</p><div class="k">Trades</div><div class="big">${nw}</div>
+ <div class="card"><p class="h">Wins</p><div class="k">Trades</div><div class="big">${cnt(nw)}</div>
   ${gauge([[nw?sw.w/nw:0,'sg','stat:win',`Wins: ${sw.w}`],[nw?sw.be/nw:0,'sd','stat:be',`Breakeven: ${sw.be}`],[nw?sw.l/nw:0,'sr','stat:loss',`Losses: ${sw.l}`]],nw?Math.round(sw.wr)+'%':'—','won')}
-  ${lg('bgp','Wins',sw.w,pct(sw.w,nw),'stat:win')}${lg('bgm','Breakeven',sw.be,pct(sw.be,nw),'stat:be')}${lg('bgn','Losses',sw.l,pct(sw.l,nw),'stat:loss')}</div>
+  ${lg('bgp','Wins',cnt(sw.w),pct(sw.w,nw),'stat:win')}${lg('bgm','Breakeven',cnt(sw.be),pct(sw.be,nw),'stat:be')}${lg('bgn','Losses',cnt(sw.l),pct(sw.l,nw),'stat:loss')}</div>
  <div class="card"><p class="h">Day wins</p><div class="k">Trading days</div><div class="big">${nd}</div>
   ${gauge([[nd?sd.dw/nd:0,'sg','dres:win',`Win days: ${sd.dw}`],[nd?bd/nd:0,'sd','dres:be',`Breakeven days: ${bd}`],[nd?sd.dl/nd:0,'sr','dres:loss',`Loss days: ${sd.dl}`]],nd?pct(sd.dw,nd):'—','green days')}
   ${lg('bgp','Win days',sd.dw,pct(sd.dw,nd),'dres:win')}${lg('bgm','Breakeven days',bd,pct(bd,nd),'dres:be')}${lg('bgn','Loss days',sd.dl,pct(sd.dl,nd),'dres:loss')}</div>
@@ -747,16 +750,16 @@ function render(){
   ${ev('Expectancy',usd(s.exp),s.exp)}${ev('Average per trading day',usd(s.avgDay),s.avgDay)}${(()=>{const bw=s.best>0&&T.find(t=>t.pnl===s.best),bl=s.worst<0&&T.find(t=>t.pnl===s.worst),go=t=>t?`data-a="day" data-v="${t.day}" title="Show ${esc(dlabel(t.day))}"`:'';
     return ev('Biggest winner',usd(Math.max(s.best,0),1),Math.max(s.best,0),go(bw))+ev('Biggest loser',usd(Math.min(s.worst,0)),Math.min(s.worst,0),go(bl))})()}
   <div class="sec">Risk</div>
-  ${ev('Max drawdown',usd(-s.mdd),-s.mdd)}${ev('Recovery factor',s.rec==null?'—':s.rec.toFixed(2)+'&times;',s.rec)}${ev('Sharpe ratio',fx(s.sharpe),s.sharpe)}${ev('Sortino ratio',fx(s.sortino),s.sortino)}
+  ${ev('Max drawdown',usd(-s.mdd),-s.mdd)}${ev('Recovery factor',s.rec==null?'—':fx(s.rec)+'&times;',s.rec)}${ev('Sharpe ratio',fx(s.sharpe),s.sharpe)}${ev('Sortino ratio',fx(s.sortino),s.sortino)}
   <div class="sec">Journal consistency</div>
   ${ev('Win days / loss days',`${s.dw} / ${s.dl}`,s.dw-s.dl)}${ev('Longest streak (W / L)',`${s.lw}W / ${s.ll}L`)}${ev('Current streak',s.run>0?s.run+'W':s.run<0?-s.run+'L':'—',s.run)}${ev('Last 5 trades',T.slice(-5).map(t=>`<i class="dot ${t.pnl>0?'bgp':t.pnl<0?'bgn':'bgd'}"></i>`).join(' ')||'—')}
  </div>
 </section>
 <section class="g g21">
  <div class="card"><div class="rowh"><div><p class="h">Equity curve</p><div class="big ${cls(s.tot)}">${usd(s.tot)}</div></div>
-  <div class="eqs">${kv('Win rate',n?s.wr.toFixed(1)+'%':'—')}${kv('Profit factor',pfT)}${kv('Trades',n)}${kv('Best trade',`<span class="${cls(s.best)}">${usd(s.best,1)}</span>`)}${kv('Worst trade',`<span class="${cls(s.worst)}">${usd(s.worst,1)}</span>`)}</div></div>
+  <div class="eqs">${kv('Win rate',n?s.wr.toFixed(1)+'%':'—')}${kv('Profit factor',pfT)}${kv('Trades',cnt(n))}${kv('Best trade',`<span class="${cls(s.best)}">${usd(s.best,1)}</span>`)}${kv('Worst trade',`<span class="${cls(s.worst)}">${usd(s.worst,1)}</span>`)}</div></div>
   ${line(s.curve,s.tot<0?'cr':'cg',tradeAt(T,s.curve))}</div>
- <div class="card"><p class="h">Performance</p><div class="k">Daily P&amp;L</div><div class="big ${cls(s.tot)}">${usd(s.tot)}</div>${bars(s.dp,1,dayAt(s.dk,s.dp,v=>usd(v,1)))}</div>
+ <div class="card"><p class="h">Performance</p><div class="k">Net P&amp;L, day by day</div><div class="big ${cls(s.tot)}">${usd(s.tot)}</div>${bars(s.dp,1,dayAt(s.dk,s.dp,v=>usd(v,1)))}</div>
 </section>
 <section class="g g3">
  <div class="card"><p class="h">Score</p><div class="k">Composite 0–100</div><div class="big amb">${n?s.score:'—'}</div>${radar(s.axes,[`Payoff (avg win ÷ avg loss): ${s.al?(s.aw/s.al).toFixed(2):'—'} · ${Math.round(s.axes[0])}/100`,`Win rate: ${n?s.wr.toFixed(1)+'%':'—'} · ${Math.round(s.axes[1])}/100`,`Profit factor: ${pfT} · ${Math.round(s.axes[2])}/100`])}</div>
@@ -775,9 +778,9 @@ ${(()=>{const B=brk(view(true,'hour')),BW=brk(view(true,'wd')),BI=brk(view(true,
   ${bars0(BW.wd,1,pt('wd',i=>DW[i],BW.wd))}<div class="hl">${DW.map(d=>`<span>${d}</span>`).join('')}</div>
   <div class="ev rule"><span class="dim">Best day / worst day</span><b><span class="pos">${bd==null?'—':DW[bd]}</span> / <span class="neg">${wdd==null?'—':DW[wdd]}</span></b></div></div>
  <div class="card"><p class="h">By instrument</p><div class="k">Net P&amp;L · win rate · profit factor</div>
-  ${BI.inst.length?BI.inst.map(([k,g])=>`<div class="ev pick${U.x.inst===k?' on':''}" role="button" tabindex="0" aria-pressed="${U.x.inst===k}" data-a="xf" data-v="inst:${esc(k)}"><span>${esc(k)} <span class="dim">· ${g.n} trade${g.n===1?'':'s'}</span></span><b><span class="${cls(g.pnl)}">${usd(g.pnl,1)}</span> <span class="dim">· ${Math.round(g.w/g.n*100)}% · ${pf(g)}</span></b></div>`).join(''):'<div class="nd">No data</div>'}
+  ${BI.inst.length?BI.inst.map(([k,g])=>`<div class="ev ev2 pick${U.x.inst===k?' on':''}" role="button" tabindex="0" aria-pressed="${U.x.inst===k}" data-a="xf" data-v="inst:${esc(k)}"><span><span class="tl">${esc(k)}</span> <span class="dim">${pls(g.n,'trade')}</span></span><b><span class="${cls(g.pnl)}">${usd(g.pnl,1)}</span> <span class="dim">${Math.round(g.w/g.n*100)}% won · ${pf(g)}</span></b></div>`).join(''):'<div class="nd">No data</div>'}
   <div class="sec">Long vs short</div>
-  ${['Long','Short'].map(k=>{const g=BS.side[k];return g?`<div class="ev pick${U.x.side===k?' on':''}" role="button" tabindex="0" aria-pressed="${U.x.side===k}" data-a="xf" data-v="side:${k}"><span>${k} <span class="dim">· ${g.n}</span></span><b><span class="${cls(g.pnl)}">${usd(g.pnl,1)}</span> <span class="dim">· ${Math.round(g.w/g.n*100)}% win</span></b></div>`:`<div class="ev"><span>${k}</span><b class="dim">—</b></div>`}).join('')}</div>
+  ${['Long','Short'].map(k=>{const g=BS.side[k];return g?`<div class="ev ev2 pick${U.x.side===k?' on':''}" role="button" tabindex="0" aria-pressed="${U.x.side===k}" data-a="xf" data-v="side:${k}"><span><span class="tl">${k}</span> <span class="dim">${pls(g.n,'trade')}</span></span><b><span class="${cls(g.pnl)}">${usd(g.pnl,1)}</span> <span class="dim">${Math.round(g.w/g.n*100)}% won</span></b></div>`:`<div class="ev"><span>${k}</span><b class="dim">—</b></div>`}).join('')}</div>
 </section>`})()}
 ${misCard()}
 ${table(T)}`);
@@ -896,8 +899,8 @@ function noteForm(day){
   // the day before or after: one the market is shut only when it's today, or has trades or a note
   const step=(d,k)=>{do d=addd(d,k);while(UI.market(d).shut&&d!==c&&!S.notes[d]&&!book().some(t=>t.day===d));return d};
   const draw=()=>{const T=book().filter(t=>t.day===day),v=r2(T.reduce((a,t)=>a+t.pnl,0));
-    dlg.innerHTML=`<form id="nf"><div class="rvh"><h3>Notes · ${dlabel(day)}</h3><button type="button" data-nd="-1" aria-label="The day before">&lt;</button><button type="button" data-nd="1" aria-label="The day after"${day>=last?' disabled':''}>&gt;</button></div>
-  <p class="nfr">${wday(day)}${T.length?` · ${pls(T.length,'trade')} · <b class="${cls(v)}">${usd(v,1)}</b>`:UI.market(day).shut?` · ${(UI.market(day).name||'weekend').replace(/^W/,'w')}, markets closed`:' · no trades'}</p>
+    dlg.innerHTML=`<form id="nf"><div class="rvh"><h3>${UI.rvTitle('Notes',day)}</h3><button type="button" data-nd="-1" aria-label="Previous day">&lt;</button><button type="button" data-nd="1" aria-label="Next day"${day>=last?' disabled':''}>&gt;</button></div>
+  <p class="nfr">${T.length?`${pls(T.length,'trade')} · <b class="${cls(v)}">${usd(v,1)}</b>`:UI.market(day).shut?`${UI.market(day).name||'Weekend'}, markets closed`:'No trades'}</p>
   <textarea name="n" rows="10" aria-label="Notes for ${dlabel(day)}" placeholder="Plan. Execution. What to repeat. What to cut.">${esc(typed[day]??S.notes[day]??'')}</textarea>
   <div class="fa2"><button type="button" data-a="x">Cancel</button><button class="pri">Save</button></div></form>`;
     const f=$('#nf'),read=()=>{typed[day]=f.elements.n.value};
@@ -1274,8 +1277,8 @@ function review(day){
   // the trades in order, with the running P&L
   let run=0;
   const rows=T.map(t=>{run=r2(run+t.pnl);
-    return `<li>${hm(t.open)} · <b>${t.side} ${esc(t.contract)}</b> ×${t.qty} · held ${dur((t.close-t.open)/1000)} · ${pts(t)<0?'−':'+'}${+Math.abs(pts(t)).toFixed(2)} pts · ${$$(t.pnl)}`+
-      `<span class="tr"><span class="ui-sr"> · </span>running ${usd(run,1)}${t.note?` · <q>${esc(t.note)}</q>`:''}</span></li>`}).join('');
+    return `<li>${UI.segs([hm(t.open),`<b>${t.side} ${esc(t.contract)}</b> ×${t.qty}`,`held ${dur((t.close-t.open)/1000)}`,`${pts(t)<0?'−':'+'}${+Math.abs(pts(t)).toFixed(2)} pts`,$$(t.pnl)])}`+
+      `<span class="tr"><span class="ui-sr"> · </span>${UI.segs([`running ${usd(run,1)}`,t.note&&`<q>${esc(t.note)}</q>`])}</span></li>`}).join('');
   out+=sec('How it unfolded',`<ol>${rows}</ol>`+(n>1?`<p>${peak>0?`My P&amp;L peaked at ${$$(peak)} after trade ${pk}`:'I was never up on the day'}${low<0&&pnl>0?` and was ${$$(r2(low))} at its lowest before I came back`:''}${gaveBig?`; I gave back <b class="neg">${usd(gave)}</b> from there`:''}.</p>`:''));
   // what went well / what to look at
   const best=T.reduce((a,t)=>t.pnl>(a?.pnl??-Infinity)?t:a,null),worst=T.reduce((a,t)=>t.pnl<(a?.pnl??Infinity)?t:a,null);
@@ -1324,9 +1327,9 @@ function reviewForm(day){
   const D=rvDays();if(!D.length)return toast('No trades to review yet');
   day=D.includes(day)?day:rvDefault();const i=D.indexOf(day);
   dlg.classList.add('rvd');dlg.addEventListener('close',()=>dlg.classList.remove('rvd'),{once:true});
-  dlg.innerHTML=`<div class="rvh"><h3>Daily review · <span class="ui-nb">${dlabel(day)}</span></h3><button type="button" class="rvw" data-a="wkgo" data-v="${wkStart(day)}" aria-label="This day's week: the weekly review">Week</button>
+  dlg.innerHTML=`<div class="rvh"><h3>${UI.rvTitle('Daily review',day)}</h3><button type="button" class="rvw" data-a="wkgo" data-v="${wkStart(day)}" aria-label="This day's week: the weekly review">Week</button>
     <button type="button" data-a="rvgo" data-v="${D[i-1]||''}" ${i>0?'':'disabled'} aria-label="Previous trading day">&lt;</button><button type="button" data-a="rvgo" data-v="${D[i+1]||''}" ${i<D.length-1?'':'disabled'} aria-label="Next trading day">&gt;</button></div>
-    <div id="rvb">${review(day)}</div>
+    <div id="rvb">${UI.nobr(review(day))}</div>
     <div class="fa2"><span><button type="button" data-a="rvcopy">Copy</button></span><button type="button" data-a="rvnote" data-v="${day}">Write notes</button><button type="button" class="pri" data-a="x">Done</button></div>`;
   if(!dlg.open)dlg.showModal();
   dlg.querySelector('#rvb').scrollTop=0;dlg.scrollTop=0;
@@ -1403,7 +1406,7 @@ function weekReview(ws){
     `${full===PW.length?`I ticked my whole checklist${one?'':' each time'}.`:one?'I didn\'t tick my whole checklist.':`I ticked my whole checklist on ${full||'none'} of them.`}</p><p>My focus rules: ${PW.map(k=>`${wn(k).slice(0,3)} <b>${esc(S.plans[k].short)}</b>`).join('; ')}.</p>`:"<p>I didn't open a pre-market plan this week.</p>");
   // patterns in the week's trades: which contract, morning or later, long or short (each only when both sides have trades)
   const grp=f=>{const G={};T.forEach(t=>{const k=f(t);(G[k]??={p:0,n:0}).p+=t.pnl;G[k].n++});return Object.entries(G).map(([k,v])=>[k,r2(v.p),v.n])};
-  const line=G=>G.map(([k,p,c])=>`${k} ${$$(p)} (${pl(c,'trade')})`).join(' · '),pat=[];
+  const line=G=>G.map(([k,p,c])=>`${k} ${$$(p)} (${pl(c,'trade')})`).join(', '),pat=[];
   const C=grp(t=>esc(t.contract)).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));if(C.length>1)pat.push(`By contract: ${line(C)}.`);
   // the trading day in its order: from the evening open (S.roll) to 7 AM is overnight, not "from 11 AM"
   const PT=['Overnight','Before 11 AM','From 11 AM'],H=grp(t=>{const h=new Date(t.open).getHours();return PT[h<7||S.roll>12&&h>=S.roll?0:h<11?1:2]}).sort((a,b)=>PT.indexOf(a[0])-PT.indexOf(b[0]));if(H.length>1)pat.push(`${line(H)}.`);
@@ -1432,9 +1435,9 @@ function weekForm(ws){
   const W=rvWeeks();if(!W.length)return toast('No trades to review yet');
   ws=W.includes(ws)?ws:wkDefault();const i=W.indexOf(ws),last=rvDays().filter(d=>d>=ws&&d<=addd(ws,6)).at(-1);
   dlg.classList.add('rvd');dlg.addEventListener('close',()=>dlg.classList.remove('rvd'),{once:true});
-  dlg.innerHTML=`<div class="rvh"><h3 tabindex="-1">Weekly review · <span class="ui-nb">${wlab(ws)}</span>${S.reviews[ws]?' <span class="rvok">✓ Reviewed</span>':''}</h3>
+  dlg.innerHTML=`<div class="rvh"><h3 tabindex="-1">${UI.rvTitle('Weekly review',wlab(ws),S.reviews[ws]?' <span class="rvok">✓ Reviewed</span>':'')}</h3>
     <button type="button" data-a="wkgo" data-v="${W[i-1]||''}" ${i>0?'':'disabled'} aria-label="Previous week">&lt;</button><button type="button" data-a="wkgo" data-v="${W[i+1]||''}" ${i<W.length-1?'':'disabled'} aria-label="Next week">&gt;</button></div>
-    <div id="rvb">${weekReview(ws)}</div>
+    <div id="rvb">${UI.nobr(weekReview(ws))}</div>
     <div class="fa2"><span><button type="button" data-a="rvcopy">Copy</button></span><button type="button" data-a="rvgo" data-v="${last}">Last day</button><button type="button" class="pri" data-a="wkdone" data-v="${ws}">Done</button></div>`;
   if(!dlg.open)dlg.showModal();
   dlg.querySelector('#rvb').scrollTop=0;dlg.scrollTop=0;
@@ -1458,7 +1461,7 @@ const ticked=(p,k)=>!!p.ticks?.[k]&&(k!=='ml'||p.loss>0);
 const PROC=[['p1','Every trade has its stop in before I enter.','stop in before entry'],['p2','Only the setups I wrote down before the open.','only my written setups'],
   ['p3','After a loss, I wait 5 minutes before the next entry.','5 min pause after a loss'],['p4','Same size on every trade today.','same size every trade'],
   ['p5',"At my max loss I'm done for the day.",'done at max loss']];
-const pls=(k,w)=>`${k} ${w}${k===1?'':'s'}`,median=a=>{const s=[...a].sort((x,y)=>x-y),i=s.length>>1;return s.length%2?s[i]:(s[i-1]+s[i])/2};
+const pls=(k,w)=>`${cnt(k)} ${w}${k===1?'':'s'}`,median=a=>{const s=[...a].sort((x,y)=>x-y),i=s.length>>1;return s.length%2?s[i]:(s[i-1]+s[i])/2};
 // an hour block: 9–10 AM, 11 AM–12 PM
 const blk=h=>{const f=h=>new Date(2000,0,1,h).toLocaleTimeString('en-US',{hour:'numeric'}),a=f(h),b=f((h+1)%24);return (a.slice(-2)===b.slice(-2)?a.slice(0,-3):a)+'–'+b};
 // a plan is for the current trading day; on a day the market is shut, for the next one it trades
@@ -1509,8 +1512,8 @@ function premkt(day){
 // Opens over the plan; DONE, a tap outside, Escape or a swipe down close it
 function rlGuide(p){
   const d=$('#gd');if(!window.RLG?.has(p.focus)||!d)return;
-  d.innerHTML=`<h3 id="gdt">${esc(p.short[0].toUpperCase()+p.short.slice(1))}</h3>${RLG.html(p.focus,p.rule,p.why)}<div class="fa2"><button type="button" class="pri" data-gx style="flex:1">Done</button></div>`;
-  d.onclick=e=>{if(e.target===d||e.target.closest('[data-gx]'))d.close()};d.showModal();d.querySelector('[data-gx]').focus();
+  d.innerHTML=`<h3 id="gdt">${esc(p.short[0].toUpperCase()+p.short.slice(1))}</h3>${UI.nobr(RLG.html(p.focus,p.rule,p.why))}<div class="fa2"><button type="button" class="pri" data-gx style="flex:1">Done</button></div>`;
+  d.onclick=e=>{if(e.target===d||e.target.closest('[data-gx]'))d.close()};UI.openAt(d);
 }
 function planForm(){
   const P=premkt(pmDay()),day=P.day,f=P.pick;
@@ -1525,16 +1528,16 @@ function planForm(){
   const note=P.thin?"Under 20 trades my numbers can't show weak spots yet, so process rules take turns.":P.proc?'No clear weak spot in my numbers, so process rules take turns.'
     :P.R.length>1?`One of my ${P.R.length} weak spots right now. They take turns: the one I focused on least recently comes first.`:'My one clear weak spot right now.';
   dlg.classList.add('rvd');dlg.addEventListener('close',()=>dlg.classList.remove('rvd'),{once:true});
-  dlg.innerHTML=`<div id="pmf"><div class="rvh"><h3 tabindex="-1" autofocus>${day===ymd(new Date())?"Today's":wday(day)+"'s"} plan · ${dlabel(day)}</h3></div>
-    ${sec('Where my edge is',edge)}
+  dlg.innerHTML=`<div id="pmf"><div class="rvh"><h3 tabindex="-1" autofocus>${UI.rvTitle((day===ymd(new Date())?"Today's":wday(day)+"'s")+' plan',day)}</h3></div>
+    ${sec('Where my edge is',UI.nobr(edge))}
     ${sec('My max loss',`<p class="pm-ml"><label for="pml">Stop for the day at</label><span>−$<input id="pml" type="text" min="0" step="any" inputmode="decimal" autocomplete="off" placeholder="set one" value="${p.loss>0?p.loss:''}"></span></p><p class="dim" id="pmh"></p>${T.length?'<p id="pmt"></p>':''}`)}
     ${sec('My focus',`<p class="pm-f">${window.RLG?'<span id="pmm"></span>':''}<b id="pmr"></b>${window.RLG?'<button type="button" class="rl-ib" id="pmi"><span class="rl-i" aria-hidden="true">i</span></button>':''}</p><p class="dim" id="pmw"></p><p class="dim pm-r"><span>${note}</span>${P.R.length>1?'<button type="button" data-pm="swap">Other rule</button>':''}</p>`)}
     ${sec('Before the open',`<div class="pm-ck">${CHK.map(([k,l])=>`<label><input type="checkbox" data-pm="${k}"${ticked(p,k)?' checked':''}>${l}</label>`).join('')}</div>`)}
     <div class="fa2"><span class="dim" id="pms" role="status"></span><button type="button" class="pri" data-a="x">Done</button></div></div>`;
   const paint=()=>{
-    $('#pmh').textContent=!(p.loss>0)?(P.loss?`No line for this day. My default is ${usd0(P.loss)}.`:P.why):p.loss===P.loss?P.why:`Set for this day.${P.loss?` My default is ${usd0(P.loss)}.`:''}`;
-    if(T.length)$('#pmt').innerHTML=`So far: ${$$(np)} over ${pls(T.length,'trade')}.`+(p.loss>0&&np<=-p.loss?` <b class="neg">I've reached my max-loss line: done for the day.</b>`:'');
-    $('#pmr').textContent=p.rule;$('#pmw').textContent=p.why||'';$('#pmw').hidden=!p.why;
+    $('#pmh').innerHTML=UI.nobr(esc(!(p.loss>0)?(P.loss?`No line for this day. My default is ${usd0(P.loss)}.`:P.why):p.loss===P.loss?P.why:`Set for this day.${P.loss?` My default is ${usd0(P.loss)}.`:''}`));
+    if(T.length)$('#pmt').innerHTML=UI.nobr(`So far: ${$$(np)} over ${pls(T.length,'trade')}.`)+(p.loss>0&&np<=-p.loss?` <b class="neg">I've reached my max-loss line: done for the day.</b>`:'');
+    $('#pmr').innerHTML=UI.nobr(esc(p.rule));$('#pmw').innerHTML=UI.nobr(esc(p.why||''));$('#pmw').hidden=!p.why;
     if(window.RLG){const has=RLG.has(p.focus);$('#pmm').innerHTML=has?RLG.mini(p.focus,p.rule,p.why):'';$('#pmm').hidden=!has;$('#pmi').hidden=!has;$('#pmi').setAttribute('aria-label',`${p.short}: how to keep it`)}
     const ml=el.querySelector('[data-pm=ml]');ml.disabled=!(p.loss>0);ml.checked=ticked(p,'ml');
     const k=CHK.filter(([k])=>ticked(p,k)).length;$('#pms').textContent=k===CHK.length?'Ready ✓':`${k} of ${CHK.length} ticked`;
@@ -1557,6 +1560,12 @@ function planForm(){
 // the plan for the next session when there's one left in the week (a Wednesday Christmas) or nothing to review. From the
 // roll hour on, whatever of that is still to do stays, and once it's done the next session's plan takes its place, so a
 // second row carries the evening until midnight (when the record is rebuilt anyway). Numbers are the picked account's
+// art (UI.planArt, rulemap.js has the plan's): the day's running P&L beside its notes, a bar a day beside the week's review
+const zero=(lo,hi)=>{const k=36/((hi-lo)||1);return v=>r2(40-(v-lo)*k)};
+const dayArt=T=>{let c=0;const V=[0,...T.map(t=>c=r2(c+t.pnl))],n=V.length-1,Y=zero(Math.min(...V),Math.max(...V));
+  return `<svg viewBox="0 0 52 44"><line class="pa-sb" x1="2" x2="50" y1="${Y(0)}" y2="${Y(0)}" stroke-width="1.5" stroke-dasharray="3 3"/><path class="pa-s${c<0?'e':'w'}" fill="none" stroke-width="2.5" d="M${V.map((v,i)=>r2(2+48*i/n)+' '+Y(v)).join('L')}"/></svg>`};
+const weekArt=(ws,D)=>{const V=[0,1,2,3,4].map(i=>D[addd(ws,i)]||0),Y=zero(Math.min(0,...V),Math.max(0,...V)),y0=V.some(Boolean)?Y(0):40;
+  return `<svg viewBox="0 0 52 44">${V.map((v,i)=>{const h=Math.max(2,Math.abs(Y(v)-y0));return `<rect class="pa-${v>0?'w':v<0?'e':'n'}" x="${r2(3+i*9.9)}" y="${r2(v>0?y0-h:v<0?y0:y0-1)}" width="6.5" height="${r2(h)}" rx="2"/>`}).join('')}</svg>`};
 function planRows(){
   // the pre-market plan for a day: with no trades yet it holds plain process rules (premkt), so it's the first step too.
   // ahead: the plan for a day that isn't today's date, named
@@ -1567,10 +1576,10 @@ function planRows(){
   const row=day=>{const M=UI.market(day),ws=wkStart(day),n=open1(day);
     if(!M.shut){const T=on(day,day),done=!!(S.notes[day]||'').trim();
       // once the evening's first trade has made the page's Today the next session, the day's notes go by its name
-      return T.length&&day===c?{title:day===cur()?"Today's notes":`${wday(day)}'s notes`,sub:`${pls(T.length,'trade')} · ${sg(sum(T))} · ${done?'written':'what to repeat, what to cut'}`,act:'note',btn:'Notes',done}:pre(day,day!==c)}
+      return T.length&&day===c?{title:day===cur()?"Today's notes":`${wday(day)}'s notes`,sub:`${pls(T.length,'trade')} · ${sg(sum(T))} · ${done?'written':'what to repeat, what to cut'}`,act:'note',btn:'Notes',done,art:dayArt(T)}:pre(day,day!==c)}
     if(!S.trades.length||n<=addd(ws,6))return pre(n,true);
     const T=on(ws,day),D={};T.forEach(t=>D[t.day]=(D[t.day]||0)+t.pnl);const k=Object.keys(D);
-    return {title:'Weekly review',sub:k.length?`This week ${sg(sum(T))} · ${pls(k.length,'day')} · ${k.filter(d=>r2(D[d])>0).length} green`:'No trades this week · look back at my last week',act:'week',...(S.reviews[ws]?{done:true}:{})};
+    return {title:'Weekly review',sub:k.length?`This week ${sg(sum(T))} · ${pls(k.length,'day')} · ${k.filter(d=>r2(D[d])>0).length} green`:'No trades this week · look back at my last week',act:'week',art:weekArt(ws,D),...(S.reviews[ws]?{done:true}:{})};
   };
   const now=new Date(),c=ymd(now),a=row(c);
   if(!S.roll)return [a];
